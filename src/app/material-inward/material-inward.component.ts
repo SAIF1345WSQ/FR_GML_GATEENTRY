@@ -13,7 +13,7 @@ import { subscribeOn } from 'rxjs';
 
 interface MaterialInward {
   srNo: number;
-  DocEntry?:number;
+  DocEntry?: number;
   transactionType: string;
   docType: string;
   date: string;
@@ -57,6 +57,8 @@ export class MaterialInwardComponent {
   @Output() itemSelected = new EventEmitter<any>();
   shown = false;
   keyword = '';
+  SupplierSearch = '';
+  showEmpDropdown = false;
   fullList: any[] = [];
   private readonly storageKey = 'materialInwardRecords';
   materialInward: MaterialInward = this.getEmptyForm();
@@ -94,11 +96,10 @@ export class MaterialInwardComponent {
     'CASH',
     'CHALLAN',
     'IUT',
-    'COURIER',
     'OTHERS'
   ];
   private withoutPoDocTypes = ['PURCHASE', 'RGP', 'NRGP', 'IUT'];
-  private withPoDocTypes = ['PANTRYITEM', 'CHALLAN', 'COURIER', 'OTHERS'];
+  private withPoDocTypes = ['PANTRYITEM', 'COURIER', 'OTHERS'];
   constructor(private elRef: ElementRef) {
     this.loadRecords();
   }
@@ -108,9 +109,9 @@ export class MaterialInwardComponent {
     //this.loadSuppliers();
     this.onDocTypeChange();
   }
-BackToAddMode(){
-  window.location.reload();
-}
+  BackToAddMode() {
+    window.location.reload();
+  }
   onDocTypeChange() {
     this.WithDocSer.GetSupplier(this.materialInward.docType).subscribe(
       (data: any) => {
@@ -169,8 +170,32 @@ BackToAddMode(){
       }
     );
   }
-
-
+  // SEARCH
+  filterEmp(value: string): void {
+    this.SupplierSearch = value;
+    const search = value.toLowerCase().trim();
+    this.fullList = this.Supplier.filter(e =>
+      (e?.cardCode ?? '').toString().toLowerCase().includes(search) ||
+      (e?.cardName ?? '').toString().toLowerCase().includes(search)
+    );
+    this.showEmpDropdown = true;
+  }
+  // OPEN DROPDOWN
+  openEmpDropdown(): void {
+    this.fullList = [...this.Supplier];
+    this.showEmpDropdown = true;
+  }
+  // SELECT EMPLOYEE
+  selectEmployee(e: any): void {
+    this.materialInward.supplierCode = e.cardCode;
+    this.materialInward.SupplierName = e.cardName;
+    this.showEmpDropdown = false;
+    this.WithDocSer.GetDocNum(this.materialInward.supplierCode, this.materialInward.docType).subscribe(
+      (data: any) => {
+        this.poSuggestions = data;
+      }
+    );
+  }
 
   getEmptyForm(): MaterialInward {
     return {
@@ -368,7 +393,7 @@ BackToAddMode(){
       this.materialInward.SelectedAllItems = this.FilteredItemRows;
     }
     if (this.Update == true) {
- this.WithDocSer.UpdateGateIn(this.materialInward).subscribe(
+      this.WithDocSer.UpdateGateIn(this.materialInward).subscribe(
         (data: any) => {
           alert('Gate In saved successfully.');
           this.resetForm();
@@ -473,14 +498,12 @@ BackToAddMode(){
     this.filteredItems = this.Item.slice(0, 50);
   }
 
-
-
   // dropdown ke bahar click karne par band
   @HostListener('document:click', ['$event'])
   onOutsideClick(event: MouseEvent): void {
-    if (!this.elRef.nativeElement.contains(event.target)) {
-      this.shown = false;                  // party dropdown
-    }
+    const target = event.target as HTMLElement;
+    const open = target.closest('[data-dd]')?.getAttribute('data-dd');
+    if (open !== 'supplier') this.showEmpDropdown = false;
     if (!(event.target as HTMLElement).closest('.item-dropdown')) {
       this.itemDropdownOpen = false;       // item dropdown
     }
@@ -497,7 +520,6 @@ BackToAddMode(){
     });
   }
   EditEntry(docEntry: any) {
-
     this.WithDocSer.GetRecord(docEntry).subscribe({
       next: (data: any) => {
         this.Update = true;
@@ -509,9 +531,17 @@ BackToAddMode(){
         );
         this.materialInward = data.resultList_H[0];
         this.FilteredItemRows = data.resultList_R;
+        if (this.materialInward.transactionType == "Without PO") {
+          this.withoutPoItems = data.resultList_R;
+          this.withoutPoItems.forEach((item: any) => {
+            item.UOM = "KGS";
+            item.Warehouse = "QC";
+            //item.POBlanceQty= parseInt( item.Quantity) - parseInt(item.ReceivingQty);
+          });
+        }
+
         this.FilteredItemRows.forEach((item: any) => {
           item.Selected = true;
-
           //item.POBlanceQty= parseInt( item.Quantity) - parseInt(item.ReceivingQty);
         });
         (document.getElementById('partyName') as HTMLInputElement).value =
@@ -556,31 +586,31 @@ BackToAddMode(){
     const start = this.pageIndex * this.itemsPerPage;
     return list.slice(start, start + this.itemsPerPage);
   }
-searchTextModal = '';
+  searchTextModal = '';
 
-get filteredArray(): any[] {
-  const list = this.ViewArray || [];
-  const t = (this.searchTextModal || '').toLowerCase().trim();
-  if (!t) return list;
+  get filteredArray(): any[] {
+    const list = this.ViewArray || [];
+    const t = (this.searchTextModal || '').toLowerCase().trim();
+    if (!t) return list;
 
-  return list.filter(it =>
-    (
-      (it.gateEntrySeries ?? '') + ' ' +
-      (it.docType ?? '') + ' ' +
-      (it.docNum ?? '') + ' ' +
-      (it.billDate ?? '') + ' ' +
-      this.toDisplayDate(it.billDate) + ' ' +
-      (it.challanNo ?? '') + ' ' +
-      (it.cardCode ?? '') + ' ' +
-      (it.cardName ?? '')
-    ).toLowerCase().includes(t)
-  );
-}
+    return list.filter(it =>
+      (
+        (it.gateEntrySeries ?? '') + ' ' +
+        (it.docType ?? '') + ' ' +
+        (it.docNum ?? '') + ' ' +
+        (it.billDate ?? '') + ' ' +
+        this.toDisplayDate(it.billDate) + ' ' +
+        (it.challanNo ?? '') + ' ' +
+        (it.cardCode ?? '') + ' ' +
+        (it.cardName ?? '')
+      ).toLowerCase().includes(t)
+    );
+  }
 
-private toDisplayDate(iso: string): string {
-  if (!iso) return '';
-  const [y, m, d] = String(iso).substring(0, 10).split('-');
-  return `${d}/${m}/${y}`;
-}
+  private toDisplayDate(iso: string): string {
+    if (!iso) return '';
+    const [y, m, d] = String(iso).substring(0, 10).split('-');
+    return `${d}/${m}/${y}`;
+  }
 
 }

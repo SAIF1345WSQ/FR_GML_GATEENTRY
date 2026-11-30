@@ -141,22 +141,29 @@
         </div>
         <!-- PARTY NAME -->
         <div class="form-group">
-          <label>PARTY NAME </label>
-          <div class="search-dropdown"
-            [ngClass]="{'open':shown && list !== undefined && list?.length !== 0,'small':size=='small'}">
-            <div class="search-dropdown__btn" (click)="show()"><span>{{value | titlecase}}</span></div>
-            <div class="search-dropdown__dropdown">
-              <input class="search-dropdown__dropdown__search" id="partyName" type="text" placeholder="Search"
-                [(ngModel)]="materialInward.partyName" (keyup)="search($event)" #input />
-              <div class="search-dropdown__dropdown__scroller">
-                <div class="search-dropdown__dropdown__item" *ngFor="let item of list" (click)="select(item)">
-                  <!-- <div class="search-dropdown__dropdown__item__img"
-          [style.background-image]="'url(data:image/jpg;base64,'+item[_img]+')'"></div> -->
-                  {{item[_label]}} - {{item[_label2]}}
-                </div>
-              </div>
-            </div>
+          <label>PARTY CODE </label>
+          <div class="search-select" data-dd="supplier">
+            <input type="text" placeholder="Search by ID or name" [ngModel]="materialInward.supplierCode"
+              [ngModelOptions]="{standalone: true}" (ngModelChange)="filterEmp($event)" (focus)="openEmpDropdown()"
+              autocomplete="off" />
+            <span class="arrow" (click)="openEmpDropdown()">▼</span>
+            @if (showEmpDropdown) {
+            <ul class="options">
+              @for (e of fullList; track $index) {
+              <li (click)="selectEmployee(e)">
+                <strong>{{ e.cardCode }}</strong>
+                <span>{{ e.cardName }}</span>
+              </li>
+              } @empty {
+              <li class="no-result">No supplier found</li>
+              }
+            </ul>
+            }
           </div>
+        </div>
+        <div class="form-group">
+          <label>PARTY NAME</label>
+          <input type="text" name="SupplierName" [(ngModel)]="materialInward.SupplierName" placeholder="SupplierName" readonly >
         </div>
         <!-- Doc NO -->
         <div class="form-group">

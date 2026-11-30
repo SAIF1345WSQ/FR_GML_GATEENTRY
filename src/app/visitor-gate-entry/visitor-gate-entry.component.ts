@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, HostListener } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { jsPDF } from 'jspdf';
@@ -45,6 +45,9 @@ export class VisitorGateEntryComponent {
   photoPreview = '';
   searchText = '';
   Deparetmnet: any[] = [];
+  filteredVisitor :any[]=[];
+  VisitSearch = ''
+  showEmpDropdown = false;
   idProofOptions = [
     'PAN Card',
     'Aadhar Card',
@@ -627,10 +630,42 @@ private async getPhotoData(path: string): Promise<{ data: string; format: 'PNG' 
     return null;
   }
 }
- 
-
 toggleExpand() {
   this.isExpanded = !this.isExpanded;
 }
-
+//Alreday  Enter User
+ //SEARCH
+ filterEmp(value: string): void {
+    this.VisitSearch = value;
+    const search = value.toLowerCase().trim();
+    this.filteredVisitor = this.visitorList.filter(e =>
+      e.visitorName.toLowerCase().includes(search) ||
+      e.mobileNo.toLowerCase().includes(search)
+    );
+    this.showEmpDropdown = true;
+  }
+  // OPEN DROPDOWN
+  openEmpDropdown(): void {
+    this.filteredVisitor = [...this.visitorList];
+    this.showEmpDropdown = true;
+  }
+  // SELECT EMPLOYEE
+  selectVisitot(e: any): void {
+    var filterlist =  this.visitorList.find((x:any)=>x.visitorId == e.visitorId);
+       if(filterlist){
+        var a = this.visitor.visitorId;
+        this.visitor = { ...filterlist };
+        this.visitor.visitorId = a;
+        this.visitor.inTime = new Date().toTimeString().substring(0, 5);
+       }
+    this.showEmpDropdown = false;
+  }
+  @HostListener('document:mousedown', ['$event'])
+onOutsideClick(event: MouseEvent): void {
+  const target = event.target as HTMLElement;
+  const open = target.closest('[data-dd]')?.getAttribute('data-dd');
+  if (open !== 'visitor') {
+    this.showEmpDropdown = false;
+  }
+}
 }

@@ -17,9 +17,28 @@
   <!-- Visitor Entry Form -->
   <div class="form-card" *ngIf="isExpanded">
     <form #visitorForm="ngForm" (ngSubmit)="saveVisitor()">
+      
+      <div class="col-12 col-lg-3 mb-3">
+        <div class="form-group">
+          <div class="search-select" data-dd="visitor">
+            <input type="text" placeholder="Search by ID or name" [ngModel]="visitor.visitorName"
+              [ngModelOptions]="{standalone: true}" (ngModelChange)="filterEmp($event)" (focus)="openEmpDropdown()"
+              autocomplete="off" />
+            <span class="arrow" (click)="openEmpDropdown()">▼</span>
+            <ul class="options" *ngIf="showEmpDropdown">
+              <li *ngFor="let e of filteredVisitor" (click)="selectVisitot(e)">
+                <strong>{{ e.visitorName }}</strong>
+                <span>{{ e.mobileNo }}</span>
+              </li>
+              <li *ngIf="filteredVisitor.length === 0" class="no-result">
+                No employee found
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
 
       <div class="form-grid">
-
         <div class="form-group">
           <label>Visitor ID No.</label>
           <input type="text" name="visitorId" [(ngModel)]="visitor.visitorId" disabled />
@@ -119,13 +138,11 @@
   </div>
   <!-- Generated Compact Visitor Pass Preview -->
   <div class="pass-preview-section" *ngIf="currentPass as pass">
-
     <div class="preview-heading">
       <div>
         <h3>Generated Visitor Pass</h3>
         <p>Compact pass format - 100 × 150 mm</p>
       </div>
-
       <button type="button" class="btn-close" (click)="closePass()">
         Close
       </button>
@@ -285,7 +302,7 @@
             Filtered: {{ filteredVisitors.length }}
           </span>
         </div>
-       
+
 
 
       </div>

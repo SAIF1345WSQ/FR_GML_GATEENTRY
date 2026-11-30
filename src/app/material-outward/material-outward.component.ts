@@ -1,4 +1,4 @@
-import { Component, inject, Input, Output, EventEmitter, SimpleChanges } from '@angular/core';
+import { Component, inject, Input, Output, EventEmitter, SimpleChanges,ElementRef, ViewChild, HostListener } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { WithDocService } from '../services/with-doc.service';
@@ -19,13 +19,16 @@ interface MaterialOutward {
   qualityCondition: string;
   securityPersonName: string;
   receiverName: string;
-  invoiceAmount: string;
+  //invoiceAmount: string;
   remarks: string;
   poNo: string;
   GateEntrySeries: string;
   GatePassType: string;
   supplierCode?: string;
   SupplierName?: string;
+  warehouse?: number;
+  totatBox?: number;
+  trnasportName?: string;
   SelectedAllItems?: any[];
 }
 @Component({
@@ -59,6 +62,10 @@ export class MaterialOutwardComponent {
   shown = false;
   Update= false;
   keyword = '';
+  SupplierSearch = '';
+   showEmpDropdown = false;
+   @ViewChild('partyBox') partyBox!: ElementRef<HTMLElement>;
+   showPartyDropdown = false;
   filteredItems: any[] = [];
   isItemSelected = false;
 
@@ -72,7 +79,6 @@ export class MaterialOutwardComponent {
     { key: 'CASHOUT', value: 'CASH' },
     { key: 'CHALLAN OUT', value: 'CHALLAN' },
     { key: 'IUTOUT', value: 'IUT' },
-    { key: 'COURIEROUT', value: 'COURIER' },
     { key: 'OTHERS', value: 'Others' }
   ];
   WithdocTypeOptions = [
@@ -85,7 +91,6 @@ export class MaterialOutwardComponent {
   WithoutdocTypeOptions = [
     { key: 'CASHOUT', value: 'CASH' },
     { key: 'CHALLAN OUT', value: 'CHALLAN' },
-    { key: 'COURIEROUT', value: 'COURIER' },
     { key: 'OTHERS', value: 'Others' }
   ];
   Uom: any[] = [
@@ -129,7 +134,7 @@ resetForm(): void {
       qualityCondition: '',
       securityPersonName: '',
       receiverName: '',
-      invoiceAmount: '',
+     // invoiceAmount: '',
       remarks: '',
       poNo: '',
       GateEntrySeries: '',
@@ -175,41 +180,51 @@ resetForm(): void {
       this.fullList = this.list || [];
     }
   }
-  show(): void {
-    this.shown = !this.shown;
-    if (this.shown) {
-      this.keyword = '';
-      this.list = this.fullList;
-    }
+ // SEARCH
+  filterEmp(value: string): void {
+    this.SupplierSearch = value;
+    const search = value.toLowerCase().trim();
+    this.fullList = this.Supplier.filter(e =>
+     (e?.cardCode ?? '').toString().toLowerCase().includes(search) ||
+      (e?.cardName ?? '').toString().toLowerCase().includes(search)
+    );
+    this.showEmpDropdown = true;
   }
-  search(event: any): void {
-    const keyword = event.target.value;
-    if (!keyword) {
-      this.list = this.fullList;
-      return;
-    }
-    const searchTerm = keyword.toLowerCase().trim();
-    this.list = this.fullList.filter(item => {
-      const val1 = String(item[this._label] ?? '').toLowerCase();
-      const val2 = String(item[this._label2] ?? '').toLowerCase();
-      return val1.includes(searchTerm) || val2.includes(searchTerm);
-    });
+  // OPEN DROPDOWN
+  openEmpDropdown(): void {
+    this.fullList = [...this.Supplier];
+    this.showEmpDropdown = true;
   }
- select(item: any): void {
-    this.value = item[this._label] + ' - ' + item[this._label2];;
-    this.valueChange.emit(this.value);
-    this.itemSelected.emit(item);
-    this.shown = false;
-    this.keyword = '';
-    this.list = this.fullList;
-    this.materialOutward.supplierCode = item[this._label];
-    this.materialOutward.SupplierName = item[this._label2];
+  // SELECT EMPLOYEE
+  selectEmployee(e: any): void {
+    this.materialOutward.supplierCode = e.cardCode;
+    this.materialOutward.SupplierName = e.cardName;
+    this.showEmpDropdown = false;
     this.WithDocSer.GetDocNum(this.materialOutward.supplierCode, this.materialOutward.docType).subscribe(
       (data: any) => {
         this.poSuggestions = data;
       }
     );
   }
+@HostListener('document:mousedown', ['$event'])
+onOutsideClick(event: MouseEvent): void {
+  const target = event.target as HTMLElement;
+  const open = target.closest('[data-dd]')?.getAttribute('data-dd');
+  if (open !== 'supplier') this.showEmpDropdown = false;
+}
+ selectWarehouse(whscode: any): void {
+  const wh = whscode?.toString() ?? '';
+  const docType = this.materialOutward.docType;
+  this.WithDocSer.GetDocNum(wh, docType).subscribe({
+    next: (data: any) => {
+      this.poSuggestions = data ?? [];
+    },
+    error: (err) => {
+      console.log('GetDocNum failed', err);
+      this.poSuggestions = [];
+    }
+  });
+}
 selectPo(po: any) {
     this.WithDocSer.GetItemsByDocNum(po, this.materialOutward.docType).subscribe(
       (data: any) => {
@@ -234,6 +249,9 @@ convertDate(dateStr: string): string {
     // Implement the logic to save the material outward data
     this.materialOutward.GatePassType = "OUT";
     if(this.materialOutward.transactionType == "Without PO"){
+       this.withoutPoItems.forEach(element => {
+        element.Selected = true;
+      });
      this.materialOutward.SelectedAllItems = this.withoutPoItems; 
     }
     else{
@@ -266,8 +284,6 @@ convertDate(dateStr: string): string {
       }
     );
    }
-
-   
   }
   saveMaterialInward() {
     // Implement the logic to save the material inward data
@@ -286,7 +302,6 @@ convertDate(dateStr: string): string {
       Remarks: ''
     };
   }
-
   resetNewItem() {
     this.newItem = this.getEmptyItem();
     this.isItemSelected = false;
@@ -382,13 +397,11 @@ selectItem(it: any): void {
     item.isEditing = false;
     delete item.backup;
   }
-
   deleteItem(index: number) {
     if (confirm('Delete this item?')) {
       this.withoutPoItems.splice(index, 1);
     }
   }
-
   // ---------- Save ----------
   // Strips UI-only fields before sending to the API.
   getWithoutPoPayload() {
@@ -406,7 +419,6 @@ selectItem(it: any): void {
     });
   }
     EditEntry(docEntry: any) {
-
     this.WithDocSer.GetRecord(docEntry).subscribe({
       next: (data: any) => {
         this.Update = true;
@@ -416,8 +428,16 @@ selectItem(it: any): void {
             return obj;
           }, {})
         );
+        data.resultList_H[0].invoiceAmount = parseInt(data.resultList_H[0].invoiceAmount);
         this.materialOutward = data.resultList_H[0];
         this.FilteredItemRows = data.resultList_R;
+        if (this.materialOutward.transactionType == "Without PO") {
+          this.withoutPoItems = data.resultList_R;
+          this.withoutPoItems.forEach((item: any) => {
+            item.UOM = "KGS";
+            item.Warehouse = "QC";
+          });
+        }
         this.FilteredItemRows.forEach((item: any) => {
           item.Selected = true;
         });
@@ -429,13 +449,11 @@ selectItem(it: any): void {
       }
     });
   }
-  searchTextModal = '';
-
+searchTextModal = '';
 get filteredArray(): any[] {
   const list = this.ViewArray || [];
   const t = (this.searchTextModal || '').toLowerCase().trim();
   if (!t) return list;
-
   return list.filter((it:any) =>
     (
       (it.gateEntrySeries ?? '') + ' ' +
@@ -449,7 +467,6 @@ get filteredArray(): any[] {
     ).toLowerCase().includes(t)
   );
 }
-
 private toDisplayDate(iso: string): string {
   if (!iso) return '';
   const [y, m, d] = String(iso).substring(0, 10).split('-');

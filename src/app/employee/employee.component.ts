@@ -6,7 +6,7 @@ import { windowTime } from 'rxjs';
 
 interface Employee {
   id: number;
-  employeeCode: string;
+  employeeCode?: string;
   employeeName: string;
   firstName: string;
   middleName: string;
@@ -61,7 +61,7 @@ export class EmployeeComponent {
   getEmptyEmployee(): Employee {
     return {
       id: 0,
-      employeeCode: '',
+      //employeeCode: '',
       employeeName: '',
       firstName: '',
       middleName: '',
@@ -90,7 +90,7 @@ applyFilter() {
   );
 }
   openAddForm() {
-    this.employee = this.getEmptyEmployee();
+    //this.employee = this.getEmptyEmployee();
     this.isEdit = false;
     this.showForm = true;
   }
