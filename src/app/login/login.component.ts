@@ -25,6 +25,6 @@ export class LoginComponent {
 
     // Temporary navigation.
     // We will connect the .NET login API later.
-    this.router.navigate(['/dashboard']);
+    this.router.navigate(['/visitorGateEntry']);
   }
 }

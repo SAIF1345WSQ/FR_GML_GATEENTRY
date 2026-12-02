@@ -126,6 +126,22 @@
           <label>DATE <strong>*</strong></label>
           <input type="date" name="date" [(ngModel)]="materialOutward.date" required>
         </div>
+        <!-- Doc NO -->
+        <div class="form-group">
+          <label>
+            Doc No
+            <span *ngIf="materialOutward.transactionType === 'With PO'"><strong>*</strong></span>
+          </label>
+          <div class="position-relative expend-form">
+            <select class="form-control" name="poNo" [(ngModel)]="materialOutward.poNo"
+              (ngModelChange)="selectPo($event)">
+              <option [ngValue]="null">Select PO Number</option>
+              <option *ngFor="let po of poSuggestions" [ngValue]="po">
+                {{ po.DocNum }}
+              </option>
+            </select>
+          </div>
+        </div>
         <!-- PARTY NAME -->
         @if (materialOutward.docType == 'IUTOUT') {
         <div class="form-group">
@@ -159,29 +175,12 @@
             }
           </div>
         </div>
-         <div class="form-group">
+        <div class="form-group">
           <label>PARTY NAME</label>
-          <input type="text" name="SupplierName" [(ngModel)]="materialOutward.SupplierName" placeholder="SupplierName" readonly >
+          <input type="text" name="SupplierName" [(ngModel)]="materialOutward.SupplierName" placeholder="SupplierName"
+            readonly>
         </div>
         }
-
-        <!-- Doc NO -->
-        <div class="form-group">
-          <label>
-            Doc No
-            <span *ngIf="materialOutward.transactionType === 'With PO'"><strong>*</strong></span>
-          </label>
-          <div class="position-relative expend-form">
-            <select class="form-control" name="poNo" [(ngModel)]="materialOutward.poNo"
-              [disabled]="materialOutward.transactionType === 'Without PO'"
-              [required]="materialOutward.transactionType === 'With PO'" (change)="selectPo(materialOutward.poNo)">
-              <option value="">Select PO Number</option>
-              <option *ngFor="let po of poSuggestions" [value]="po.DocEntry">
-                {{ po.DocNum }}
-              </option>
-            </select>
-          </div>
-        </div>
         <!--TOTAL Box -->
         <div class="form-group">
           <label>TOTAL BOX</label>
@@ -257,7 +256,7 @@
       <input type="text" class="search-input" placeholder="Search records...">
     </div>
     <!-- FOR With PO TABLE -->
-    <div class="table-responsive" *ngIf="materialOutward.transactionType === 'With PO'">
+    <div class="table-responsive" *ngIf="['RGPOUT', 'NRGPOUT','IUTOUT'].includes(materialOutward.docType)">
       <table>
         <thead>
           <tr>
@@ -265,7 +264,7 @@
             <th>Doc Num</th>
             <th>Item Code </th>
             <th>Item Name</th>
-            <th>Wharehouse</th>
+            <th>Warehouse</th>
             <th>Quantity</th>
           </tr>
         </thead>
@@ -287,7 +286,7 @@
       </table>
     </div>
     <!-- FOR Without PO TABLE -->
-    <div class="table-responsive" *ngIf="materialOutward.transactionType === 'Without PO'">
+    <div class="table-responsive" *ngIf="['CASHOUT', 'CHALLAN OUT','OTHERS'].includes(materialOutward.docType)">
       <table>
         <thead>
           <tr>
@@ -302,21 +301,15 @@
           </tr>
         </thead>
         <tbody>
-
           <!-- Entry row -->
           <tr class="table-primary">
             <td>+</td>
-
-
-
             <td class="item-cell">
               <div class="search-select">
                 <input type="text" placeholder="Search by code or name" name="newItemCode" [ngModel]="newItem.ItemCode"
                   [ngModelOptions]="{standalone: true}" (ngModelChange)="filterItems($event)"
                   (focus)="openItemDropdown()" (blur)="closeItemDropdown()" autocomplete="off" />
-
                 <span class="arrow" (mousedown)="toggleItemDropdown($event)">▼</span>
-
                 <ul class="options" *ngIf="showItemDropdown">
                   <li *ngFor="let it of filteredItems" (mousedown)="selectItem(it)">
                     <strong>{{ it.itemCode }}</strong>
@@ -328,13 +321,11 @@
                 </ul>
               </div>
             </td>
-
             <!-- Item Name (auto-filled) -->
             <td>
               <input type="text" class="form-control form-control-sm" name="newItemName" [(ngModel)]="newItem.ItemName"
                 placeholder="Item Name" readonly />
             </td>
-
             <td>
               <select class="form-control form-control-sm" name="newUOM" [(ngModel)]="newItem.UOM">
                 <option value="">Select UOM</option>
@@ -356,11 +347,9 @@
               <button type="button" class="btn btn-sm btn-secondary ms-1" (click)="resetNewItem()">Clear</button>
             </td>
           </tr>
-
           <!-- Saved rows -->
           <tr *ngFor="let item of withoutPoItems; let i = index">
             <td>{{ i + 1 }}</td>
-
             <ng-container *ngIf="!item.isEditing">
               <td><span class="badge bg-success transaction-badge">{{ item.ItemCode }}</span></td>
               <td>{{ item.ItemName }}</td>

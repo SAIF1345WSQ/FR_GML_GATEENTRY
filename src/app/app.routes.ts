@@ -8,6 +8,7 @@ import { MaterialInwardComponent } from './material-inward/material-inward.compo
 import { MaterialOutwardComponent } from './material-outward/material-outward.component';
 import { VisitorGateEntryComponent } from './visitor-gate-entry/visitor-gate-entry.component';
 import { InwardCourierComponent } from './inward-courier/inward-courier.component';
+import { WebCameComponent } from './web-came/web-came.component';
 
 export const routes: Routes = [
  { path: '', component: LoginComponent },
@@ -21,7 +22,8 @@ export const routes: Routes = [
             { path: 'materialOutward', component: MaterialOutwardComponent },
             { path: 'visitorGateEntry', component: VisitorGateEntryComponent },
             { path: 'inward-courier', component: InwardCourierComponent },
-            { path: 'outward-courier', component: InwardCourierComponent }
+            { path: 'outward-courier', component: InwardCourierComponent },
+            { path: 'WebCameComponent', component: WebCameComponent }
         ]
     }
 ];

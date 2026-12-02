@@ -308,14 +308,12 @@
     <div class="table-header">
       <div>
         <h3>Item Details</h3>
-       
          <span class="badge badge-total">Total: {{ FilteredItemRows.length }}</span>
-
       </div>
       <input type="text" class="search-input" [(ngModel)]="searchText" placeholder="Search records...">
     </div>
     <!-- FOR With PO TABLE -->
-    <div class="table-responsive" *ngIf="materialInward.transactionType === 'With PO'">
+    <div class="table-responsive" *ngIf="['', 'CHALLAN IN','OTHERS'].includes(materialInward.docType)">
       <table>
         <thead>
           <tr>
@@ -323,10 +321,10 @@
             <th>Doc Num</th>
             <th>Item Code </th>
             <th>Item Name</th>
-            <th>Wharehouse</th>
+            <th>Warehouse</th>
             <th>OpenQty</th>
             <th>Balance Qty</th>
-            <th>Reciving Qty</th>
+            <th>Receiving Qty</th>
           </tr>
         </thead>
         <tbody>
@@ -351,7 +349,7 @@
       </table>
     </div>
     <!-- FOR Without PO TABLE -->
-    <div class="table-responsive" *ngIf="materialInward.transactionType === 'Without PO'">
+    <div class="table-responsive" *ngIf="['CASHIN', 'CHALLAN IN','OTHERS'].includes(materialInward.docType)">
       <table >
         <thead >
           <tr>

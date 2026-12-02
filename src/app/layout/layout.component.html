@@ -118,6 +118,18 @@
     </span>
     <span *ngIf="isSidebarOpen">Outward Courier</span>
   </a>
+  <a routerLink="/WebCameComponent" routerLinkActive="active" (click)="selectModule('Out')" class="menu-item">
+    <span class="menu-icon icon-courier-out">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8" />
+        <path d="M3.27 6.96L12 12.01l8.73-5.05" />
+        <path d="M12 12v10" />
+        <path d="M16 16l5-5" />
+        <path d="M16 11h5v5" />
+      </svg>
+    </span>
+    <span *ngIf="isSidebarOpen">Outward Courier</span>
+  </a>
 
 </div>
   </aside>

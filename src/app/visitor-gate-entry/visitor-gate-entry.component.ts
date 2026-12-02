@@ -1,4 +1,4 @@
-import { Component, HostListener } from '@angular/core';
+import { Component, ElementRef, HostListener, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { jsPDF } from 'jspdf';
@@ -668,4 +668,68 @@ onOutsideClick(event: MouseEvent): void {
     this.showEmpDropdown = false;
   }
 }
+
+//WEB CAME
+@ViewChild('videoElement') videoElement!: ElementRef<HTMLVideoElement>;
+  @ViewChild('canvasElement') canvasElement!: ElementRef<HTMLCanvasElement>;
+
+  private stream: MediaStream | null = null;
+  isCameraOn = false;
+  photo: string | null = null;   // base64 image
+  errorMessage = '';
+
+  async startCamera(): Promise<void> {
+    this.errorMessage = '';
+
+    try {
+      this.stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: 'user' },
+        audio: false,
+      });
+
+      this.isCameraOn = true;
+
+      // DOM update hone ke baad stream attach karo
+      setTimeout(() => {
+        this.videoElement.nativeElement.srcObject = this.stream;
+      });
+    } catch (err: any) {
+      if (err.name === 'NotAllowedError') {
+        this.errorMessage = 'Camera permission denied.';
+      } else if (err.name === 'NotFoundError') {
+        this.errorMessage = 'No camera found.';
+      } else {
+        this.errorMessage = 'Could not start camera: ' + err.message;
+      }
+    }
+  }
+photoFormat ='';
+  capturePhoto(format: 'jpeg' | 'png' = 'jpeg'): void {
+  const video = this.videoElement.nativeElement;
+  const canvas = this.canvasElement.nativeElement;
+
+  canvas.width = video.videoWidth;
+  canvas.height = video.videoHeight;
+
+  const ctx = canvas.getContext('2d');
+  ctx?.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+  // Pehla parameter = image type, doosra = quality (sirf jpeg ke liye)
+  this.photo = canvas.toDataURL(`image/${format}`, 0.9);
+  this.visitor.photo = this.photo;
+
+  this.stopCamera();
+}
+  retake(): void {
+    this.photo = null;
+    this.startCamera();
+  }
+  stopCamera(): void {
+    this.stream?.getTracks().forEach((track) => track.stop());
+    this.stream = null;
+    this.isCameraOn = false;
+  }
+  ngOnDestroy(): void {
+    this.stopCamera();
+  }
 }

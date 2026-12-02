@@ -1,0 +1,34 @@
+<div class="form-card">
+  <div class="form-group">
+    <button class="btn btn-primary" (click)="startCamera()" *ngIf="!isCameraOn && !photo">
+      Login
+    </button>
+  </div>
+
+  <!-- Live camera -->
+  <div *ngIf="isCameraOn">
+    <video
+      #videoElement
+      autoplay
+      playsinline
+      muted
+      style="width:100%; max-width:400px; border-radius:8px;">
+    </video>
+    <div style="margin-top:8px;">
+      <button class="btn btn-primary" (click)="capturePhoto()">Capture</button>
+    </div>
+  </div>
+
+  <!-- Captured photo -->
+  <div *ngIf="photo">
+    <img [src]="photo" style="width:100%; max-width:400px; border-radius:8px;" alt="Captured photo" />
+    <div style="margin-top:8px;">
+      <button class="btn btn-primary" (click)="retake()">Retake</button>
+    </div>
+  </div>
+
+  <!-- Hidden canvas used for capturing -->
+  <canvas #canvasElement style="display:none;"></canvas>
+
+  <p *ngIf="errorMessage" style="color:red;">{{ errorMessage }}</p>
+</div>

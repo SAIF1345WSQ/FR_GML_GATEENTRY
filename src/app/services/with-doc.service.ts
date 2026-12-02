@@ -22,16 +22,28 @@ export class WithDocService {
   GetItemsByDocNum(DocEntry: AnimationStyleMetadata, docType: string): Observable<any> {
     return this.http.get<any>(`${this.apiUrl}/GetItems?DocEntry=${DocEntry}&docType=${docType}`);
   }
+  GetItemsByChallanDocNum(DocEntry: AnimationStyleMetadata, docType: string): Observable<any> {
+    return this.http.get<any>(`${this.apiUrl}/GetItemsByChallanDocNum?DocEntry=${DocEntry}&docType=${docType}`);
+  }
+
   SaveGateIn(data: any): Observable<any> {
     return this.http.post<any>(`${this.apiUrl}/SaveGateIn`, data);
   }
+
   UpdateGateIn(data: any): Observable<any> {
     return this.http.post<any>(`${this.apiUrl}/UpdateGateEntry`, data);
   }
+
  ViewGateIn(Type: string): Observable<any> {
    return this.http.get<any>(`${this.apiUrl}/ViewGateIn?Type=${Type}`);
   }
+
    GetRecord(DocEntry: string): Observable<any> {
    return this.http.get<any>(`${this.apiUrl}/GetRecord?DocEntry=${DocEntry}`);
   }
+
+   GetChllanFromRGP(docType:any): Observable<any> {
+    return this.http.get<any>(`${this.apiUrl}/GetChallan?transactionType=${docType}`);
+  }
+
 }

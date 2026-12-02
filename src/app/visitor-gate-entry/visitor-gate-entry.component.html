@@ -17,7 +17,7 @@
   <!-- Visitor Entry Form -->
   <div class="form-card" *ngIf="isExpanded">
     <form #visitorForm="ngForm" (ngSubmit)="saveVisitor()">
-      
+
       <div class="col-12 col-lg-3 mb-3">
         <div class="form-group">
           <div class="search-select" data-dd="visitor">
@@ -37,7 +37,6 @@
           </div>
         </div>
       </div>
-
       <div class="form-grid">
         <div class="form-group">
           <label>Visitor ID No.</label>
@@ -57,9 +56,6 @@
           <input type="text" name="visitorName" [(ngModel)]="visitor.visitorName" placeholder="Enter visitor name"
             required />
         </div>
-
-
-
         <div class="form-group">
           <label>ID Proof</label>
           <select name="idProof" [(ngModel)]="visitor.idProof">
@@ -112,18 +108,15 @@
           <label>In Time</label>
           <input type="time" name="inTime" [(ngModel)]="visitor.inTime" />
         </div>
-
         <div class="form-group">
           <label>Out Time</label>
           <input type="time" name="outTime" [(ngModel)]="visitor.outTime" />
         </div>
-
         <div class="form-group">
           <label>Upload Visitor Photo (JPG/PNG)</label>
           <input type="file" accept="image/jpeg,image/png" (change)="onPhotoSelected($event)" />
           <small class="badge badge-warning">Maximum photo size: 3 MB</small>
         </div>
-
         <div class="form-group photo-preview" *ngIf="photoPreview">
           <label>Photo Preview</label>
           <img [src]="photoPreview" alt="Visitor Photo" />
@@ -133,6 +126,34 @@
           <textarea name="address" [(ngModel)]="visitor.address" rows="6"
             placeholder="Enter visitor address"></textarea>
         </div>
+    <!-- Webcam Capture Section -->
+        <div class="form-group">
+       <div class="border rounded shadow-sm d-inline-flex align-items-center justify-content-center bg-light"
+     style="width:120px; height:120px; cursor:pointer;"
+     (click)="startCamera()"
+     *ngIf="!isCameraOn && !photo"
+     title="Open camera">
+  <img src="assets/webcam.png" alt="webcam" style="width:70px; height:70px; object-fit:contain;" />
+</div>
+        </div>
+        <!-- Live camera -->
+        <div *ngIf="isCameraOn">
+          <video #videoElement autoplay playsinline muted style="width:100%; max-width:400px; border-radius:8px;">
+          </video>
+          <div style="margin-top:8px;">
+            <button class="btn btn-primary" (click)="capturePhoto()">Capture</button>
+          </div>
+        </div>
+        <!-- Captured photo -->
+        <div *ngIf="photo">
+          <img [src]="photo" style="width:100%; max-width:400px; border-radius:8px;" alt="Captured photo" />
+          <div style="margin-top:8px;">
+            <button class="btn btn-primary" (click)="retake()">Retake</button>
+          </div>
+        </div>
+        <!-- Hidden canvas used for capturing -->
+        <canvas #canvasElement style="display:none;"></canvas>
+        <p *ngIf="errorMessage" style="color:red;">{{ errorMessage }}</p>
       </div>
     </form>
   </div>
@@ -302,11 +323,7 @@
             Filtered: {{ filteredVisitors.length }}
           </span>
         </div>
-
-
-
       </div>
-
       <div class="header-right">
         <input type="text" [(ngModel)]="searchText" placeholder="Search employee..." />
 
