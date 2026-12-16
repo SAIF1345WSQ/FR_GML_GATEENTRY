@@ -9,7 +9,7 @@ import { NgSelectModule } from '@ng-select/ng-select';
 import { WithDocService } from '../services/with-doc.service';
 import { inject } from '@angular/core';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
-import { subscribeOn } from 'rxjs';
+import { catchError, forkJoin, of, subscribeOn } from 'rxjs';
 
 interface MaterialInward {
   srNo: number;
@@ -35,6 +35,8 @@ interface MaterialInward {
   GatePassType: string;
   supplierCode?: string;
   SupplierName?: string;
+  fromUnit?: string;
+  toUnit?: string;
   SelectedAllItems?: any[];
 }
 
@@ -75,6 +77,11 @@ export class MaterialInwardComponent {
   Uom: any[] = [];
   warehouse: any[] = [];
   filters: any[] = [];
+  MA_NOList: any = [];
+  NewRow: any = { U_MA: '' };
+  ItemRows: any[] = [];
+  filteredMAList: any[] = [];
+  showMADropdown = false;
   itemDropdownOpen = false;
   Update = false;
   itemKeyword = '';
@@ -98,8 +105,8 @@ export class MaterialInwardComponent {
     'IUT',
     'OTHERS'
   ];
-  private withoutPoDocTypes = ['PURCHASE', 'RGP', 'NRGP', 'IUT'];
-  private withPoDocTypes = ['PANTRYITEM', 'COURIER', 'OTHERS'];
+  private withoutPoDocTypes = ['PURCHASE'];
+  private withPoDocTypes = ['RGP', 'IUT', 'PANTRYITEM', 'CHALLAN', 'OTHERS'];
   constructor(private elRef: ElementRef) {
     this.loadRecords();
   }
@@ -113,22 +120,38 @@ export class MaterialInwardComponent {
     window.location.reload();
   }
   onDocTypeChange() {
-    this.WithDocSer.GetSupplier(this.materialInward.docType).subscribe(
-      (data: any) => {
-        this.Supplier = data.data;
-        this.list = data.data;
-        this.fullList = data.data;
-        this.Item = data.items;
-        this.warehouse = data.warehouse;
-        this.Uom = data.uom;
-        this.filteredItems = this.Item.slice(0, 50);
-        this.materialInward.GateEntrySeries = data.gateEntrySeries
-        this.onTransactionTypeChange();
-      },
-      (error: any) => {
-        console.error('Error fetching suppliers:', error);
-      }
+    const docType = this.materialInward.docType;
+    const supplier$ = this.WithDocSer.GetSupplier(docType).pipe(
+      catchError(err => {
+        console.error('Supplier error:', err);
+        return of(null);
+      })
     );
+    const challan$ = docType === 'RGP'
+      ? this.WithDocSer.GetChllanFromRGP(docType).pipe(
+        catchError(err => {
+          console.error('Challan error:', err);
+          return of(null);
+        })
+      )
+      : of(null);
+    forkJoin({ supplierData: supplier$, rgpChallan: challan$ })
+      .subscribe(({ supplierData, rgpChallan }: any) => {
+        if (supplierData) {
+          this.Supplier = supplierData.data;
+          this.list = supplierData.data;
+          this.fullList = supplierData.data;
+          this.Item = supplierData.items;
+          this.warehouse = supplierData.warehouse;
+          this.Uom = supplierData.uom;
+          this.filteredItems = this.Item.slice(0, 50);
+          this.materialInward.GateEntrySeries = supplierData.gateEntrySeries;
+          this.onTransactionTypeChange();
+        }
+        if (rgpChallan) {
+          this.poSuggestions = rgpChallan;
+        }
+      });
   }
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['list']) {
@@ -273,45 +296,6 @@ export class MaterialInwardComponent {
       this.docTypeOptions = [];
     }
   }
-  saveMaterialInward(): void {
-    if (
-      !this.materialInward.date ||
-      !this.materialInward.docType ||
-      !this.materialInward.partyName.trim() ||
-      !this.materialInward.securityPersonName.trim()
-    ) {
-      alert('Please fill Date, Doc Type, Party Name and Security Person Name.');
-      return;
-    }
-
-    if (
-      this.materialInward.transactionType === 'With PO' &&
-      !this.materialInward.poNo.trim()
-    ) {
-      alert('Please enter PO Number for With PO transaction.');
-      return;
-    }
-    const nextSrNo = this.materialInwardList.length > 0
-      ? Math.max(...this.materialInwardList.map(item => item.srNo || 0)) + 1
-      : 1;
-
-    const newRecord: MaterialInward = {
-      ...this.materialInward,
-      srNo: nextSrNo
-    };
-
-    this.materialInwardList.unshift(newRecord);
-
-    if (!this.saveToStorage()) {
-      this.materialInwardList.shift();
-      return;
-    }
-
-    alert('Material inward record saved successfully.');
-
-    this.resetForm();
-  }
-
   resetForm(): void {
     this.materialInward = this.getEmptyForm();
   }
@@ -334,13 +318,29 @@ export class MaterialInwardComponent {
       this.materialInwardList = oldList;
     }
   }
-  selectPo(po: any) {
-    this.WithDocSer.GetItemsByDocNum(po, this.materialInward.docType).subscribe(
+  onPoChange(docEntry: any) {
+    const po = this.poSuggestions.find(p => p.DocEntry == docEntry);
+    this.materialInward.poNo = docEntry;
+    this.selectPo(po?.DocEntry, po?.CardCode, po?.CardName);
+  }
+  selectPo(docEntry: any, cardCode: any, cardName: any) {
+    // ngModel (materialInward.poNo) mein sirf DocEntry
+    if (!docEntry) {
+      this.materialInward.supplierCode = '';
+      this.materialInward.SupplierName = '';
+      this.FilteredItemRows = [];
+      return;
+    }
+    this.materialInward.supplierCode = cardCode;
+    this.materialInward.SupplierName = cardName;
+
+    this.WithDocSer.GetItemsByChallanDocNum(docEntry, this.materialInward.docType).subscribe(
       (data: any) => {
         this.FilteredItemRows = data;
         this.FilteredItemRows.forEach(item => {
           item.PODate = this.convertDate(item.PODate);
           item.ReceivingQty = 0;
+          //item.Selected = true;
         });
       }
     );
@@ -378,12 +378,13 @@ export class MaterialInwardComponent {
         ReceivingQty: item.ReceivingQty,
         Selected: true,
         LineID: item.LineNumber
+
       });
     }
   }
   SaveGateIN() {
     this.materialInward.GatePassType = "IN";
-    if (this.materialInward.transactionType == "Without PO") {
+    if (this.materialInward.docType == "PANTRYITEM" || this.materialInward.transactionType == "CHALLAN" || this.materialInward.transactionType == "OTHERS") {
       this.withoutPoItems.forEach(element => {
         element.Selected = true;
       });
@@ -414,6 +415,7 @@ export class MaterialInwardComponent {
       );
     }
     else {
+      this.materialInward.poNo = String(this.materialInward.poNo);
       this.WithDocSer.SaveGateIn(this.materialInward).subscribe(
         (data: any) => {
           alert('Gate In saved successfully.');
@@ -497,15 +499,13 @@ export class MaterialInwardComponent {
     this.itemKeyword = '';
     this.filteredItems = this.Item.slice(0, 50);
   }
-
-  // dropdown ke bahar click karne par band
   @HostListener('document:click', ['$event'])
   onOutsideClick(event: MouseEvent): void {
     const target = event.target as HTMLElement;
     const open = target.closest('[data-dd]')?.getAttribute('data-dd');
-    if (open !== 'supplier') this.showEmpDropdown = false;
+    if (open !== 'supplierIn') this.showEmpDropdown = false;
     if (!(event.target as HTMLElement).closest('.item-dropdown')) {
-      this.itemDropdownOpen = false;       // item dropdown
+      this.itemDropdownOpen = false;
     }
   }
   ViewGateIN(): void {
@@ -523,6 +523,7 @@ export class MaterialInwardComponent {
     this.WithDocSer.GetRecord(docEntry).subscribe({
       next: (data: any) => {
         this.Update = true;
+        //this.poSuggestions = data.poSuggestion;
         this.poSuggestions = (data.poSuggestion || []).map((x: any) =>
           Object.keys(x).reduce((obj: any, key: string) => {
             obj[key.charAt(0).toUpperCase() + key.slice(1)] = x[key];
@@ -531,7 +532,7 @@ export class MaterialInwardComponent {
         );
         this.materialInward = data.resultList_H[0];
         this.FilteredItemRows = data.resultList_R;
-        if (this.materialInward.transactionType == "Without PO") {
+        if (this.materialInward.docType == "PANTRYITEM") {
           this.withoutPoItems = data.resultList_R;
           this.withoutPoItems.forEach((item: any) => {
             item.UOM = "KGS";
@@ -539,15 +540,12 @@ export class MaterialInwardComponent {
             //item.POBlanceQty= parseInt( item.Quantity) - parseInt(item.ReceivingQty);
           });
         }
-
         this.FilteredItemRows.forEach((item: any) => {
           item.Selected = true;
-          //item.POBlanceQty= parseInt( item.Quantity) - parseInt(item.ReceivingQty);
         });
+        this.onTransactionTypeChange();
         (document.getElementById('partyName') as HTMLInputElement).value =
           this.materialInward.partyName || '';
-
-
       },
       error: (err) => {
         console.error('Gate In load failed', err);
@@ -559,7 +557,6 @@ export class MaterialInwardComponent {
     this.itemKeyword = '';
     this.filteredItems = this.Item.slice(0, 50);
   }
-
 
   //VIEW 
   filterItems(items: any[]) {
@@ -611,6 +608,79 @@ export class MaterialInwardComponent {
     if (!iso) return '';
     const [y, m, d] = String(iso).substring(0, 10).split('-');
     return `${d}/${m}/${y}`;
+  }
+  //FOR IUT MA NO
+  GetMaNo() {
+    this.CheckUnit();
+    this.WithDocSer.GetMANo(this.materialInward.docType).subscribe({
+      next: (data: any) => {
+        this.MA_NOList = data;
+      },
+      error: (err) => {
+        console.error('Gate In load failed', err);
+      }
+    });
+  }
+  CheckUnit() {
+    if (this.materialInward.fromUnit === this.materialInward.toUnit) {
+      alert("From Unit and To Unit can't be the same");
+      return;
+    }
+  }
+  openMADropdown() {
+    this.filteredMAList = [...this.MA_NOList];
+    this.showMADropdown = true;
+  }
+  toggleMADropdown() {
+    this.showMADropdown ? (this.showMADropdown = false) : this.openMADropdown();
+  }
+  filterMA(value: string) {
+    this.NewRow.U_MA = value;
+    const term = (value || '').toLowerCase();
+    this.filteredMAList = this.MA_NOList.filter((x: any) =>
+      (x.U_MA || '').toString().toLowerCase().includes(term));
+    this.showMADropdown = true;
+  }
+  selectMA(s: any) {
+    this.showMADropdown = false;
+    this.OnMASelect(s.U_MA);
+  }
+
+  @HostListener('document:click')
+  closeMADropdown() {
+    this.showMADropdown = false;
+  }
+  OnMASelect(maNo: string) {
+    const d = this.MA_NOList.find((x: any) => x.U_MA === maNo);
+    this.NewRow = d
+      ? {
+        U_MA: d.U_MA,
+        BaseDocEntry: d.DocEntry,
+        PONumber: d.DocNum,
+        ItemCode: d.ItemCode,
+        ItemName: d.ItemName,
+        LotNo: d.U_LT_NO,
+        Quantity: d.Quantity,
+        Selected: true
+      }
+      : { U_MA: '' };
+  }
+  AddRow() {
+    if (!this.NewRow.U_MA) {
+      alert('Please select MA No');
+      return;
+    }
+    const exists = this.FilteredItemRows.some(r =>
+      r.U_MA === this.NewRow.U_MA && r.ItemCode === this.NewRow.ItemCode);
+    if (exists) {
+      alert('This MA No / Item is already added');
+      return;
+    }
+    this.FilteredItemRows.push({ ...this.NewRow });
+    this.NewRow = { U_MA: '' };          // row dobara blank
+  }
+  RemoveRow(index: number) {
+    this.FilteredItemRows.splice(index, 1);
   }
 
 }

@@ -2,7 +2,6 @@
   <div class="page-header">
     <div class="page-header__title">
       <h2>Material Outward :- {{ materialOutward.GateEntrySeries }}</h2>
-
     </div>
     <div class="header-actions  d-flex gap-1">
       <button type="button" class="btn btn-warning" *ngIf="Update" (click)="BackToAddMode()">
@@ -12,7 +11,6 @@
         data-bs-target="#CompanyListModal">
         <i class="bi bi-eye"></i> View
       </button>
-
       <button type="button" class="btn btn-primary" (click)="SaveGateOUT()">
         <i class="bi bi-save"></i> Save
       </button>
@@ -29,7 +27,6 @@
         </div>
         <!-- Body -->
         <div class="modal-body">
-
           <!-- Filter -->
           <div class="inward-filter">
             <div class="search-box">
@@ -44,7 +41,6 @@
             </div>
             <span class="result-count">{{ filteredArray.length }} / {{ ViewArray?.length || 0 }}</span>
           </div>
-
           <!-- Table -->
           <div class="inward-table-wrap">
             <table class="inward-modal-table">
@@ -60,7 +56,6 @@
                   <th class="action-col">Action</th>
                 </tr>
               </thead>
-
               <tbody>
                 <tr *ngFor="let it of filteredArray">
                   <td data-label="Gate Entry Series" class="series">{{ it.gateEntrySeries }}</td>
@@ -68,7 +63,6 @@
                   <td data-label="Doc Type">
                     <span class="type-badge" [class.rgp]="it.docType === 'RGP'">{{ it.docType }}</span>
                   </td>
-
                   <td data-label="Doc No">{{ it.docNum }}</td>
                   <td data-label="Bill Date">{{ it.billDate | date:'dd/MM/yyyy' }}</td>
                   <td data-label="Challan No">{{ it.challanNo }}</td>
@@ -88,16 +82,13 @@
             </table>
           </div>
         </div>
-
         <!-- Footer -->
         <div class="modal-footer">
           <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
         </div>
-
       </div>
     </div>
   </div>
-
   <div class="form-card">
     <form #inwardForm="ngForm" (ngSubmit)="saveMaterialInward()">
       <div class="form-grid">
@@ -133,33 +124,45 @@
             <span *ngIf="materialOutward.transactionType === 'With PO'"><strong>*</strong></span>
           </label>
           <div class="position-relative expend-form">
-            <select class="form-control" name="poNo" [(ngModel)]="materialOutward.poNo"
-              (ngModelChange)="selectPo($event)">
+            <select #poSelect class="form-control" name="poNo" [(ngModel)]="materialOutward.poNo"
+              (ngModelChange)="onPoChange($event)">
               <option [ngValue]="null">Select PO Number</option>
-              <option *ngFor="let po of poSuggestions" [ngValue]="po">
+              <option *ngFor="let po of poSuggestions" [ngValue]="po.DocEntry">
                 {{ po.DocNum }}
               </option>
             </select>
           </div>
         </div>
-        <!-- PARTY NAME -->
-        @if (materialOutward.docType == 'IUTOUT') {
+        <!-- UNIT NAME -->
+        @if(materialOutward.docType == 'IUTOUT') {
         <div class="form-group">
-          <label>Select Warehouse </label>
-          <select class="form-select" name="Warehouse" [(ngModel)]="materialOutward.warehouse"
-            (ngModelChange)="selectWarehouse($event)" required>
-            <option value="" disabled>Select Warehouse</option>
-            <option *ngFor="let w of warehouse" [value]="w.whsCode">{{ w.whsName }}</option>
+          <label>From Unit </label>
+          <select class="form-control" name="fromUnit" [(ngModel)]="materialOutward.fromUnit"
+            (ngModelChange)="GetMaNo()">
+            <option value="" disabled>Select Unit</option>
+            <option value="1">Unit 1</option>
+            <option value="2">Unit 2</option>
+            <option value="3">Unit 3</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>To Unit </label>
+          <select class="form-control" name="toUnit" [(ngModel)]="materialOutward.toUnit" (ngModelchange)="CheckUnit()" >
+            <option value="" disabled>Select Unit</option>
+            <option value="1">Unit 1</option>
+            <option value="2">Unit 2</option>
+            <option value="3">Unit 3</option>
           </select>
         </div>
         }
         @else {
+        <!-- PARTY NAME -->
         <div class="form-group">
           <label>PARTY CODE </label>
           <div class="search-select" data-dd="supplier">
             <input type="text" placeholder="Search by ID or name" [ngModel]="materialOutward.supplierCode"
               [ngModelOptions]="{standalone: true}" (ngModelChange)="filterEmp($event)" (focus)="openEmpDropdown()"
-              autocomplete="off" />
+              autocomplete="off" [disabled]="materialOutward.docType === 'RGPOUT'" />
             <span class="arrow" (click)="openEmpDropdown()">▼</span>
             @if (showEmpDropdown) {
             <ul class="options">
@@ -244,7 +247,6 @@
       </div> -->
     </form>
   </div>
-
   <div class="table-card">
     <div class="table-header">
       <div>
@@ -256,7 +258,7 @@
       <input type="text" class="search-input" placeholder="Search records...">
     </div>
     <!-- FOR With PO TABLE -->
-    <div class="table-responsive" *ngIf="['RGPOUT', 'NRGPOUT','IUTOUT'].includes(materialOutward.docType)">
+    <div class="table-responsive" *ngIf="['RGPOUT', 'NRGPOUT','SALES',''].includes(materialOutward.docType)">
       <table>
         <thead>
           <tr>
@@ -281,6 +283,78 @@
             <td>{{ item.ItemName }}</td>
             <td>{{ item.Wharehouse }}</td>
             <td>{{ item.Quantity }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <!--FOR INTER UNIT TRANSFER -->
+    <!-- FOR With PO TABLE -->
+    <div class="table-responsive" *ngIf="['IUTOUT'].includes(materialOutward.docType)">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:180px;">MA No</th>
+            <th>Doc No</th>
+            <th>Item Code</th>
+            <th>Item Name</th>
+            <th>Lot No</th>
+            <th>Quantity</th>
+            <th style="width:90px;">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="table-warning">
+            <td>
+              <div class="search-select" (click)="$event.stopPropagation()">
+                <input type="text" class="form-control form-control-sm" placeholder="Search MA No"
+                  [ngModel]="NewRow.U_MA" [ngModelOptions]="{standalone: true}" (ngModelChange)="filterMA($event)"
+                  (focus)="openMADropdown()" autocomplete="off" />
+
+                <span class="arrow" (click)="toggleMADropdown()">▼</span>
+
+                @if (showMADropdown) {
+                <ul class="options">
+                  @for (s of filteredMAList; track s.U_MA) {
+                  <li (click)="selectMA(s)">
+                    <strong>{{ s.U_MA }}</strong>
+                  </li>
+                  } @empty {
+                  <li class="no-result">No MA No found</li>
+                  }
+                </ul>
+                }
+              </div>
+            </td>
+            <td>{{ NewRow.PONumber }}</td>
+            <td>
+              <span class="transaction-badge" *ngIf="NewRow.ItemCode">{{ NewRow.ItemCode }}</span>
+            </td>
+            <td>{{ NewRow.ItemName }}</td>
+            <td>{{ NewRow.LotNo }}</td>
+            <td>
+              <input type="number" class="form-control form-control-sm" [(ngModel)]="NewRow.Quantity"
+                [ngModelOptions]="{standalone: true}" min="0" step="any" />
+            </td>
+            <td class="text-center">
+              <button type="button" class="btn btn-sm btn-success" [disabled]="!NewRow.U_MA" (click)="AddRow()">
+                <i class="fa fa-plus"></i> Add
+              </button>
+            </td>
+          </tr>
+
+          <!-- Added rows -->
+          <tr *ngFor="let item of FilteredItemRows; let i = index">
+            <td>{{ item.U_MA }}</td>
+            <td>{{ item.PONumber }}</td>
+            <td><span class="transaction-badge">{{ item.ItemCode }}</span></td>
+            <td>{{ item.ItemName }}</td>
+            <td>{{ item.LotNo }}</td>
+            <td>{{ item.Quantity }}</td>
+            <td class="text-center">
+              <button type="button" class="btn-small btn-delete" (click)="RemoveRow(i)">
+                Delete
+              </button>
+            </td>
           </tr>
         </tbody>
       </table>

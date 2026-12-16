@@ -9,6 +9,6 @@ export const loaderInterceptor: HttpInterceptorFn = (req, next) => {
   loader.show();
 
   return next(req).pipe(
-    finalize(() => loader.hide())   // success ho ya error, dono mein band
+    finalize(() => loader.hide())   
   );
 };

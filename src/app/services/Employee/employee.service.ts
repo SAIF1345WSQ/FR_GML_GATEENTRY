@@ -2,13 +2,16 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { AnimationStyleMetadata } from '@angular/animations';
+import { environment } from '../../../environments/environment';
 
 @Injectable({
   providedIn: 'root'
 })
 export class EmployeeService {
 
-  private readonly apiUrl = 'https://localhost:7073/api/Employee';
+    private readonly apiUrl= `${environment.apiUrl}/Employee`;
+   //private readonly apiUrl = 'https://localhost:7073/api/Employee';
+   //private readonly apiUrl = 'http://163.128.209.114:8086/api/Employee';
 
   constructor(private http: HttpClient) { }
 
@@ -51,4 +54,5 @@ export class EmployeeService {
   DelteteMov(DocEntry: any): Observable<any> {
     return this.http.delete<any>(`${this.apiUrl}/DeleteMovement?DocEntry=${DocEntry}`);
   }
+
 }

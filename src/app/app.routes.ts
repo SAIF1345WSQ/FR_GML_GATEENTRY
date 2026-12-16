@@ -14,7 +14,8 @@ export const routes: Routes = [
  { path: '', component: LoginComponent },
     { path: 'login', component: LoginComponent },
     {
-        path: '', component: LayoutComponent, children: [
+        path: '', component: LayoutComponent, 
+        children: [
             { path: 'dashboard', component: DashboardComponent },
             { path: 'employee', component: EmployeeComponent },
             { path: 'empMovmnt', component: EmployeeMovementComponent },
@@ -22,8 +23,8 @@ export const routes: Routes = [
             { path: 'materialOutward', component: MaterialOutwardComponent },
             { path: 'visitorGateEntry', component: VisitorGateEntryComponent },
             { path: 'inward-courier', component: InwardCourierComponent },
-            { path: 'outward-courier', component: InwardCourierComponent },
-            { path: 'WebCameComponent', component: WebCameComponent }
+            { path: 'outward-courier', component: InwardCourierComponent }
+           
         ]
     }
 ];

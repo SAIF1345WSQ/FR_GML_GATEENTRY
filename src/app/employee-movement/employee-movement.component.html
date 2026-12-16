@@ -4,9 +4,12 @@
     <div class="page-header">
         <div>
             <h2>Employee Movement</h2>
-            <p>Employee In / Out Movement Register</p>
+            <!-- <p>Employee In / Out Movement Register</p> -->
         </div>
         <div class="header-actions  d-flex gap-1">
+            <button type="button" class="btn btn-success" data-bs-toggle="modal" data-bs-target="#ExcelListModal">
+        <i class="bi bi-file-earmark-excel"></i> Excel Export
+      </button>
             <button type="button" class="btn-reset" (click)="resetForm()">
                 Reset
             </button>
@@ -16,27 +19,70 @@
         </div>
     </div>
 
+ <!-- Modal -->
+  <div class="modal fade" id="ExcelListModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable inward-modal">
+       <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+
+        <div class="modal-header">
+          <h5 class="modal-title">Download Excel</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" ></button>
+        </div>
+
+        <div class="modal-body">
+          <div class="mb-3">
+            <label class="form-label">From Date</label>
+            <input type="date" class="form-control" [(ngModel)]="excelFromDate" name="excelFromDate" />
+          </div>
+          <div class="mb-3">
+            <label class="form-label">To Date</label>
+            <input type="date" class="form-control" [(ngModel)]="excelToDate" name="excelToDate" />
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" >Cancel</button>
+          <button type="button" class="btn btn-primary" (click)="downloadExcel()" [disabled]="isDownloading" ata-bs-dismiss="modal" >
+            {{ isDownloading ? 'Downloading...' : 'Download' }}
+          </button>
+        </div>
+
+      </div>
+    </div>
+    </div>
+  </div>
     <!-- Employee Movement Form -->
     <div class="form-card" *ngIf="isExpanded">
-
         <form #movementForm="ngForm" (ngSubmit)="saveMovement()">
-
             <div class="form-grid">
-
+                <!-- Employee No -->
+                <div class="form-group">
+                    <label>Employee No*</label>
+                    <input type="text" name="empMovNo" [(ngModel)]="movement.empMovNo"
+                        required />
+                </div>
                 <!-- Employee Type -->
+                  <div class="form-group">
+                    <label>Date *</label>
+                    <input type="date" name="date" [(ngModel)]="movement.date" required />
+                </div>
                 <div class="form-group">
                     <label>Employee Type *</label>
-
-                    <select name="empType" [(ngModel)]="movement.empType" required>
+                    <select name="empType" [(ngModel)]="movement.empType" (ngModelChange)="filterEmpByType($event)"  required>
                         <option *ngFor="let type of empTypeOptions" [value]="type">
                             {{ type }}
                         </option>
                     </select>
                 </div>
+                <div class="form-group">
+                    <label>Date *</label>
+                    <input type="date" name="date" [(ngModel)]="movement.date" required />
+                </div>
                 <!-- Employee ID -->
                 <div class="form-group">
                     <label>Employee ID No. *</label>
-                    <div class="search-select">
+                    <div class="search-select" data-dd="Emplist">
                         <input type="text" placeholder="Search by ID or name" [ngModel]="empSearch"
                             [ngModelOptions]="{standalone: true}" (ngModelChange)="filterEmp($event)"
                             (focus)="openEmpDropdown()" autocomplete="off" />
@@ -53,7 +99,7 @@
                             </li>
                         </ul>
                     </div>
-                </div> 
+                </div>
                 <!-- Contract Name -->
                 <div class="form-group">
                     <label>Contract Name</label>
@@ -65,7 +111,6 @@
                 <!-- Employee Name -->
                 <div class="form-group">
                     <label>Employee Name *</label>
-
                     <input type="text" name="name" [(ngModel)]="movement.name" placeholder="Enter employee name"
                         required />
                 </div>
@@ -91,9 +136,11 @@
                 <!-- HR Approval -->
                 <div class="form-group">
                     <label>Approved By HR</label>
-
-                    <input type="text" name="approvedByHr" [(ngModel)]="movement.approvedByHr"
-                        placeholder="Enter HR name / approval" />
+           <select class="form-control" name="approvedByHr" [(ngModel)]="movement.approvedByHr">
+                        <option value="" disabled>Select HR</option>
+                        <option value="Nikuj Panwar">Nikuj Panwar</option>
+                        <option value="Birjesh Kumar">Birjesh Kumar</option>
+           </select>
                 </div>
                 <!-- From Plant -->
                 <div class="form-group">
@@ -130,9 +177,12 @@
                 <!-- Security Supervisor -->
                 <div class="form-group">
                     <label>Security Supervisor Name *</label>
-
-                    <input type="text" name="securitySupervisorName" [(ngModel)]="movement.securitySupervisorName"
-                        placeholder="Enter security supervisor name" required />
+                 
+                        <select class="form-control" name="securitySupervisorName" [(ngModel)]="movement.securitySupervisorName">
+                        <option value="" disabled>Select Supervisor</option>
+                        <option value="Birendra Singh Negi">Birendra Singh Negi</option>
+                        <option value="Bigendra Singh Negi">Bigendra Singh Negi</option>
+                        </select>
                 </div>
 
                 <!-- Purpose -->
@@ -186,10 +236,10 @@
         <div class="table-responsive">
 
             <table>
-
                 <thead>
                     <tr>
-                        <th>SR NO</th>
+                        <th>#</th>
+                        <th>Employee No</th>
                         <th>EMP TYPE</th>
                         <th>EMP ID NO</th>
                         <th>CONTRACT NAME</th>
@@ -209,9 +259,9 @@
 
                 <tbody>
 
-                    <tr *ngFor="let item of filteredMovements">
-
-                        <td>{{ item.srNo }}</td>
+                    <tr *ngFor="let item of filteredMovements; let i = index">
+                        <td>{{ i + 1 }}</td>
+                        <td>{{ item.empMovNo  }}</td>
                         <td>{{ item.empType }}</td>
                         <td>{{ item.empIdNo }}</td>
                         <td>{{ item.contractName || '-' }}</td>

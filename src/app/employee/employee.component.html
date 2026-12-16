@@ -13,98 +13,115 @@
   </div>
 
 
-<!-- Employee List -->
-<div class="employee-card">
-
-  <div class="table-header">
-    <div class="title-wrap">
-      <h3>Employee List</h3>
-      <span class="count-badge">{{ filteredEmployees.length }}</span>
+  <!-- Employee List -->
+  <div class="employee-card">    <div class="table-header">
+      <div class="title-wrap">
+        <h3>Employee List</h3>
+        <span class="count-badge">{{ filteredEmployees.length }}</span>
+      </div>
+      <div class="header-right">
+        <div class="page-size">
+          <label>Show
+            <select [(ngModel)]="pageSize" (change)="onPageSizeChange()">
+              <option *ngFor="let s of pageSizeOptions" [value]="s">{{ s }}</option>
+            </select>
+            entries
+          </label>
+        </div>
+        <div class="search-box">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="7"></circle>
+            <path d="M21 21l-4.3-4.3"></path>
+          </svg>
+          <input type="text" placeholder="Search employees..." [(ngModel)]="searchText" (input)="applyFilter()">
+        </div>
+      </div>
+    </div>
+    
+    <div class="table-responsive">
+      <table>
+        <thead>
+          <tr>
+            <th class="col-sr">#</th>
+            <th class="sortable" (click)="sortBy('employeeName')">
+              Employee <span class="sort-icon" [ngClass]="getSortClass('employeeName')"></span>
+            </th>
+            <th class="sortable" (click)="sortBy('department')">
+              Department <span class="sort-icon" [ngClass]="getSortClass('department')"></span>
+            </th>
+            <th class="sortable" (click)="sortBy('designation')">
+              Designation <span class="sort-icon" [ngClass]="getSortClass('designation')"></span>
+            </th>
+            <th class="sortable" (click)="sortBy('unitName')">
+              Unit <span class="sort-icon" [ngClass]="getSortClass('unitName')"></span>
+            </th>
+            <th class="sortable" (click)="sortBy('companyName')">
+              Company / Contractor <span class="sort-icon" [ngClass]="getSortClass('companyName')"></span>
+            </th>
+            <th class="col-action">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let emp of pagedEmployees; let i = index">
+            <td class="col-sr">{{ startIndex + i + 1 }}</td>
+            <td>
+              <div class="emp-cell">
+                <div class="avatar" [ngClass]="'avatar-' + ((startIndex + i) % 5)">
+                  {{ getInitials(emp.employeeName) }}
+                </div>
+                <div class="emp-info">
+                  <span class="employee-name">{{ cleanName(emp.employeeName) }}</span>
+                  <span class="employee-code">{{ emp.employeeCode }}</span>
+                </div>
+              </div>
+            </td>
+            <td>
+              <span class="badge" *ngIf="emp.department; else empty">{{ emp.department }}</span>
+            </td>
+            <td>{{ emp.designation || '—' }}</td>
+            <td>{{ emp.unitName || '—' }}</td>
+            <td>{{ emp.companyName || '—' }}</td>
+            <td class="col-action">
+              <div class="action-buttons">
+                <button class="icon-btn edit-btn" title="Edit" (click)="openEditForm(emp)">
+                  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M12 20h9"></path>
+                    <path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4 12.5-12.5z"></path>
+                  </svg>
+                </button>
+                <button class="icon-btn delete-btn" title="Delete" (click)="deleteEmployee(emp.id)">
+                  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M3 6h18"></path>
+                    <path d="M8 6V4h8v2"></path>
+                    <path d="M19 6l-1 14H6L5 6"></path>
+                  </svg>
+                </button>
+              </div>
+            </td>
+          </tr>
+          <tr *ngIf="filteredEmployees.length === 0">
+            <td colspan="7" class="no-data">No employees found</td>
+          </tr>
+        </tbody>
+      </table>
     </div>
 
-    <div class="search-box">
-      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
-        <circle cx="11" cy="11" r="7"></circle>
-        <path d="M21 21l-4.3-4.3"></path>
-      </svg>
-      <input type="text" placeholder="Search employees..." [(ngModel)]="searchText" (input)="applyFilter()">
+    <div class="table-footer">
+      <div class="info">
+        Showing <b>{{ filteredEmployees.length ? startIndex + 1 : 0 }}</b>
+        to <b>{{ endIndex }}</b>
+        of <b>{{ filteredEmployees.length }}</b> entries
+      </div>
+      <ul class="pagination" *ngIf="totalPages > 0">
+        <li [class.disabled]="currentPage === 1" (click)="goToPage(1)">«</li>
+        <li [class.disabled]="currentPage === 1" (click)="goToPage(currentPage - 1)">‹</li>
+        <li *ngFor="let p of visiblePages" [class.active]="p === currentPage" (click)="goToPage(p)">{{ p }}</li>
+        <li [class.disabled]="currentPage === totalPages" (click)="goToPage(currentPage + 1)">›</li>
+        <li [class.disabled]="currentPage === totalPages" (click)="goToPage(totalPages)">»</li>
+      </ul>
     </div>
   </div>
-
-  <div class="table-responsive">
-    <table>
-      <thead>
-        <tr>
-          <th class="col-sr">#</th>
-          <th>Employee</th>
-          <th>Department</th>
-          <th>Designation</th>
-          <th>Unit</th>
-          <th>Company / Contractor</th>
-          <th class="col-action">Action</th>
-        </tr>
-      </thead>
-
-      <tbody>
-        <tr *ngFor="let emp of filteredEmployees; let i = index">
-
-          <td class="col-sr">{{ i + 1 }}</td>
-
-          <td>
-            <div class="emp-cell">
-              <div class="avatar" [ngClass]="'avatar-' + (i % 5)">
-                {{ getInitials(emp.employeeName) }}
-              </div>
-              <div class="emp-info">
-                <span class="employee-name">{{ cleanName(emp.employeeName) }}</span>
-                <span class="employee-code">{{ emp.employeeCode }}</span>
-              </div>
-            </div>
-          </td>
-
-          <td>
-            <span class="badge" *ngIf="emp.department; else empty">{{ emp.department }}</span>
-          </td>
-
-          <td>{{ emp.designation || '—' }}</td>
-          <td>{{ emp.unitName || '—' }}</td>
-          <td>{{ emp.companyName || '—' }}</td>
-
-          <td class="col-action">
-            <div class="action-buttons">
-              <button class="icon-btn edit-btn" title="Edit" (click)="openEditForm(emp)">
-                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M12 20h9"></path>
-                  <path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4 12.5-12.5z"></path>
-                </svg>
-              </button>
-
-              <button class="icon-btn delete-btn" title="Delete" (click)="deleteEmployee(emp.id)">
-                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M3 6h18"></path>
-                  <path d="M8 6V4h8v2"></path>
-                  <path d="M19 6l-1 14H6L5 6"></path>
-                </svg>
-              </button>
-            </div>
-          </td>
-
-        </tr>
-
-        <tr *ngIf="filteredEmployees.length === 0">
-          <td colspan="7" class="no-data">No employees found</td>
-        </tr>
-      </tbody>
-    </table>
-  </div>
-
-  <div class="table-footer">
-    Showing <b>{{ filteredEmployees.length }}</b> of <b>{{ filteredEmployees.length }}</b> employees
-  </div>
-
-</div>
-
-<ng-template #empty><span class="muted">—</span></ng-template>
+  <ng-template #empty><span class="muted">—</span></ng-template>
 
 </div>
 
@@ -129,8 +146,7 @@
 
         <div class="form-group">
           <label>Employee Code <span>*</span></label>
-          <input type="text" name="employeeCode" [(ngModel)]="employee.employeeCode" placeholder="Enter employee code"
-            >
+          <input type="text" name="employeeCode" [(ngModel)]="employee.employeeCode" placeholder="Enter employee code">
         </div>
 
 
@@ -143,7 +159,8 @@
         <!-- Middle Name -->
         <div class="form-group">
           <label>Middle Name <span>*</span></label>
-          <input type="text" name="firstName" [(ngModel)]="employee.middleName" placeholder="Enter first name" required>
+          <input type="text" name="middleName" [(ngModel)]="employee.middleName" placeholder="Enter first name"
+            required>
         </div>
         <!-- Last Name -->
         <div class="form-group">
@@ -182,7 +199,7 @@
         <div class="form-group">
           <label>Company/Contractor Name</label>
           <input type="text" name="companyName" [(ngModel)]="employee.companyName"
-            placeholder="Enter company/contractor name" >
+            placeholder="Enter company/contractor name">
         </div>
 
       </div>

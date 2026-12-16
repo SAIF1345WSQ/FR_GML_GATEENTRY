@@ -6,7 +6,6 @@
     <div class="page-header__title">
       <h2>Material Inward :- {{ materialInward.GateEntrySeries }}</h2>
     </div>
-
     <div class="header-actions  d-flex gap-1">
       <button type="button" class="btn btn-warning" *ngIf="Update" (click)="BackToAddMode()">
         <i class="bi bi-arrow-left"></i> Back to Add Mode
@@ -19,100 +18,94 @@
       <button type="button" class="btn btn-primary" (click)="SaveGateIN()">
         <i class="bi bi-save"></i> Save
       </button>
+      
     </div>
   </div>
-
   <!--MODAL -->
-<div class="modal fade" id="CompanyModal" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable inward-modal">
-    <div class="modal-content">
+  <div class="modal fade" id="CompanyModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable inward-modal">
+      <div class="modal-content">
 
-      <!-- Header -->
-      <div class="modal-header">
-        <h5 class="modal-title">Material Inward List</h5>
-        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-      </div>
+        <!-- Header -->
+        <div class="modal-header">
+          <h5 class="modal-title">Material Inward List</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
 
-      <!-- Body -->
-      <div class="modal-body">
+        <!-- Body -->
+        <div class="modal-body">
 
-        <!-- Filter -->
-        <div class="inward-filter">
-          <div class="search-box">
-            <i class="bi bi-search"></i>
-            <input type="text"
-                   class="form-control form-control-sm"
-                   placeholder="Search series, doc no, challan, card code, card name, date..."
-                   [(ngModel)]="searchTextModal" />
-            <button type="button" class="clear-btn" *ngIf="searchTextModal"
-                    (click)="searchTextModal = ''" title="Clear">
-              <i class="bi bi-x-lg"></i>
-            </button>
+          <!-- Filter -->
+          <div class="inward-filter">
+            <div class="search-box">
+              <i class="bi bi-search"></i>
+              <input type="text" class="form-control form-control-sm"
+                placeholder="Search series, doc no, challan, card code, card name, date..."
+                [(ngModel)]="searchTextModal" />
+              <button type="button" class="clear-btn" *ngIf="searchTextModal" (click)="searchTextModal = ''"
+                title="Clear">
+                <i class="bi bi-x-lg"></i>
+              </button>
+            </div>
+            <span class="result-count">{{ filteredArray.length }} / {{ ViewArray?.length || 0 }}</span>
           </div>
-          <span class="result-count">{{ filteredArray.length }} / {{ ViewArray?.length || 0 }}</span>
+
+          <!-- Table -->
+          <div class="inward-table-wrap">
+            <table class="inward-modal-table">
+              <thead>
+                <tr>
+                  <th>Gate Entry Series</th>
+                  <th>Doc Type</th>
+                  <th>Doc No</th>
+                  <th>Bill Date</th>
+                  <th>Challan No</th>
+                  <th>Card Code</th>
+                  <th>Card Name</th>
+                  <th class="action-col">Action</th>
+                </tr>
+              </thead>
+
+              <tbody>
+                <tr *ngFor="let it of filteredArray">
+                  <td data-label="Gate Entry Series" class="series">{{ it.gateEntrySeries }}</td>
+
+                  <td data-label="Doc Type">
+                    <span class="type-badge" [class.rgp]="it.docType === 'RGP'">{{ it.docType }}</span>
+                  </td>
+
+                  <td data-label="Doc No">{{ it.docNum }}</td>
+                  <td data-label="Bill Date">{{ it.billDate | date:'dd/MM/yyyy' }}</td>
+                  <td data-label="Challan No">{{ it.challanNo }}</td>
+                  <td data-label="Card Code">{{ it.cardCode }}</td>
+                  <td data-label="Card Name" class="card-name">{{ it.cardName }}</td>
+
+                  <td data-label="Action" class="action-col">
+                    <button class="btn btn-primary btn-sm edit-btn" (click)="EditEntry(it.docEntry)" aria-label="Edit"
+                      title="Edit" data-bs-dismiss="modal">
+                      <i class="bi bi-pencil-square"></i>
+                    </button>
+                  </td>
+                </tr>
+                <tr *ngIf="filteredArray.length === 0">
+                  <td colspan="8" class="empty-row">No data found</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </div>
 
-        <!-- Table -->
-        <div class="inward-table-wrap">
-          <table class="inward-modal-table">
-            <thead>
-              <tr>
-                <th>Gate Entry Series</th>
-                <th>Doc Type</th>
-                <th>Doc No</th>
-                <th>Bill Date</th>
-                <th>Challan No</th>
-                <th>Card Code</th>
-                <th>Card Name</th>
-                <th class="action-col">Action</th>
-              </tr>
-            </thead>
-
-            <tbody>
-              <tr *ngFor="let it of filteredArray">
-                <td data-label="Gate Entry Series" class="series">{{ it.gateEntrySeries }}</td>
-
-                <td data-label="Doc Type">
-                  <span class="type-badge" [class.rgp]="it.docType === 'RGP'">{{ it.docType }}</span>
-                </td>
-
-                <td data-label="Doc No">{{ it.docNum }}</td>
-                <td data-label="Bill Date">{{ it.billDate | date:'dd/MM/yyyy' }}</td>
-                <td data-label="Challan No">{{ it.challanNo }}</td>
-                <td data-label="Card Code">{{ it.cardCode }}</td>
-                <td data-label="Card Name" class="card-name">{{ it.cardName }}</td>
-
-                <td data-label="Action" class="action-col">
-                  <button class="btn btn-primary btn-sm edit-btn"
-                          (click)="EditEntry(it.docEntry)"
-                          aria-label="Edit"
-                          title="Edit"
-                          data-bs-dismiss="modal">
-                    <i class="bi bi-pencil-square"></i>
-                  </button>
-                </td>
-              </tr>
-
-              <tr *ngIf="filteredArray.length === 0">
-                <td colspan="8" class="empty-row">No data found</td>
-              </tr>
-            </tbody>
-          </table>
+        <!-- Footer -->
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
         </div>
-      </div>
 
-      <!-- Footer -->
-      <div class="modal-footer">
-        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
       </div>
-
     </div>
   </div>
-</div>
   <!-- Material Inward Form -->
   <div class="form-card">
-    <form #inwardForm="ngForm" (ngSubmit)="saveMaterialInward()">
-
+    <form #inwardForm="ngForm">
       <div class="form-grid">
         <!-- TRANSACTION TYPE -->
         <div class="form-group">
@@ -139,10 +132,49 @@
           <label>DATE <strong>*</strong></label>
           <input type="date" name="date" [(ngModel)]="materialInward.date" required>
         </div>
+        <!-- Doc NO -->
+        <div class="form-group">
+          <label>
+            Doc No
+            <span *ngIf="materialInward.transactionType === 'With PO'"><strong>*</strong></span>
+          </label>
+          <div class="position-relative expend-form">
+            <select #poSelect class="form-control" name="poNo" [(ngModel)]="materialInward.poNo"
+              (ngModelChange)="onPoChange($event)">
+              <option [ngValue]="null">Select PO Number</option>
+              <option *ngFor="let po of poSuggestions" [ngValue]="po.DocEntry">
+                {{ po.DocNum }}
+              </option>
+            </select>
+          </div>
+        </div>
+
+        @if(materialInward.docType == 'IUT') {
+        <div class="form-group">
+          <label>To Unit </label>
+          <select class="form-control" name="toUnit" [(ngModel)]="materialInward.toUnit"
+            (ngModelChange)="GetMaNo()">
+            <option value="" disabled>Select Unit</option>
+            <option value="1">Unit 1</option>
+            <option value="2">Unit 2</option>
+            <option value="3">Unit 3</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>From Unit </label>
+          <select class="form-control" name="fromUnit" [(ngModel)]="materialInward.fromUnit">
+            <option value="" disabled>Select Unit</option>
+            <option value="1">Unit 1</option>
+            <option value="2">Unit 2</option>
+            <option value="3">Unit 3</option>
+          </select>
+        </div>
+        }
+        @else{
         <!-- PARTY NAME -->
         <div class="form-group">
           <label>PARTY CODE </label>
-          <div class="search-select" data-dd="supplier">
+          <div class="search-select" data-dd="supplierIn">
             <input type="text" placeholder="Search by ID or name" [ngModel]="materialInward.supplierCode"
               [ngModelOptions]="{standalone: true}" (ngModelChange)="filterEmp($event)" (focus)="openEmpDropdown()"
               autocomplete="off" />
@@ -163,25 +195,11 @@
         </div>
         <div class="form-group">
           <label>PARTY NAME</label>
-          <input type="text" name="SupplierName" [(ngModel)]="materialInward.SupplierName" placeholder="SupplierName" readonly >
+          <input type="text" name="SupplierName" [(ngModel)]="materialInward.SupplierName" placeholder="SupplierName"
+            readonly>
         </div>
-        <!-- Doc NO -->
-        <div class="form-group">
-          <label>
-            Doc No
-            <span *ngIf="materialInward.transactionType === 'With PO'"><strong>*</strong></span>
-          </label>
-          <div class="position-relative expend-form">
-            <select class="form-control" id="DocNum" name="poNo" [(ngModel)]="materialInward.poNo"
-              [disabled]="materialInward.transactionType === 'Without PO'"
-              [required]="materialInward.transactionType === 'With PO'" (change)="selectPo(materialInward.poNo)">
-              <option value="">Select PO Number</option>
-              <option *ngFor="let po of poSuggestions" [value]="po.DocEntry">
-                {{ po.DocNum }}
-              </option>
-            </select>
-          </div>
-        </div>
+        }
+
         <!-- SENDER ADDRESS -->
         <div class="form-group">
           <label>SENDER ADDRESS</label>
@@ -214,19 +232,6 @@
           <label>VEHICLE NO.<strong>*</strong></label>
           <input type="text" name="vehicleNo" [(ngModel)]="materialInward.vehicleNo" placeholder="Enter vehicle number">
         </div>
-        <!-- MATERIAL DETAILS -->
-        <!-- <div class="form-group">
-          <label>MATERIAL DETAILS</label>
-          <textarea name="materialDetails" [(ngModel)]="materialInward.materialDetails"
-            placeholder="Enter material details" rows="2">
-          </textarea>
-        </div> -->
-        <!-- QUANTITY -->
-        <!-- <div class="form-group">
-          <label>QUANTITY</label>
-          <input type="text" name="quantity" [(ngModel)]="materialInward.quantity" placeholder="Enter quantity">
-        </div> -->
-        <!-- QUALITY CONDITION -->
         <div class="form-group">
           <label>QUALITY / CONDITION</label>
           <input type="text" name="qualityCondition" [(ngModel)]="materialInward.qualityCondition"
@@ -253,19 +258,10 @@
         <!-- REMARKS -->
         <div class="form-group">
           <label>REMARKS</label>
-          <textarea name="remarks" [(ngModel)]="materialInward.remarks" placeholder="Enter remarks" rows="2">
+          <textarea name="remarks" [(ngModel)]="materialInward.remarks" placeholder="Enter remarks" rows="1">
           </textarea>
         </div>
-
       </div>
-      <!-- <div class="form-actions">
-        <button type="submit" class="btn-primary">
-          <span>Save Material Inward</span>
-        </button>
-        <button type="button" class="btn-secondary" (click)="resetForm()">
-          Reset
-        </button>
-      </div> -->
     </form>
   </div>
   <!-- PO Select -->
@@ -308,12 +304,12 @@
     <div class="table-header">
       <div>
         <h3>Item Details</h3>
-         <span class="badge badge-total">Total: {{ FilteredItemRows.length }}</span>
+        <span class="badge badge-total">Total: {{ FilteredItemRows.length }}</span>
       </div>
       <input type="text" class="search-input" [(ngModel)]="searchText" placeholder="Search records...">
     </div>
     <!-- FOR With PO TABLE -->
-    <div class="table-responsive" *ngIf="['', 'CHALLAN IN','OTHERS'].includes(materialInward.docType)">
+    <div class="table-responsive" *ngIf="['PURCHASE', 'RGP',''].includes(materialInward.docType)">
       <table>
         <thead>
           <tr>
@@ -338,7 +334,12 @@
               </span>
             </td>
             <td>{{ item.ItemName }}</td>
-            <td>{{ item.Wharehouse }}</td>
+            <td><select class="form-control form-control-sm" name="newWarehouse" [(ngModel)]="item.Wharehouse">
+                <option value="">Select Warehouse</option>
+                <option *ngFor="let w of warehouse" [value]="w.whsCode">
+                  {{ w.whsName }}
+                </option>
+              </select></td>
             <td>{{ item.Quantity }}</td>
             <td>{{ item.POBlanceQty }}</td>
             <td>
@@ -348,10 +349,81 @@
         </tbody>
       </table>
     </div>
+    <!--FOR INTER UNIT TRANSFER -->
+    <!-- FOR With PO TABLE -->
+    <div class="table-responsive" *ngIf="['IUT'].includes(materialInward.docType)">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:180px;">MA No</th>
+            <th>Doc No</th>
+            <th>Item Code</th>
+            <th>Item Name</th>
+            <th>Lot No</th>
+            <th>Quantity</th>
+            <th style="width:90px;">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="table-warning">
+            <td>
+              <div class="search-select" (click)="$event.stopPropagation()">
+                <input type="text" class="form-control form-control-sm" placeholder="Search MA No"
+                  [ngModel]="NewRow.U_MA" [ngModelOptions]="{standalone: true}" (ngModelChange)="filterMA($event)"
+                  (focus)="openMADropdown()" autocomplete="off" />
+
+                <span class="arrow" (click)="toggleMADropdown()">▼</span>
+
+                @if (showMADropdown) {
+                <ul class="options">
+                  @for (s of filteredMAList; track s.U_MA) {
+                  <li (click)="selectMA(s)">
+                    <strong>{{ s.U_MA }}</strong>
+                  </li>
+                  } @empty {
+                  <li class="no-result">No MA No found</li>
+                  }
+                </ul>
+                }
+              </div>
+            </td>
+            <td>{{ NewRow.PONumber }}</td>
+            <td>
+              <span class="transaction-badge" *ngIf="NewRow.ItemCode">{{ NewRow.ItemCode }}</span>
+            </td>
+            <td>{{ NewRow.ItemName }}</td>
+            <td>{{ NewRow.LotNo }}</td>
+            <td>
+              <input type="number" class="form-control form-control-sm" [(ngModel)]="NewRow.Quantity"
+                [ngModelOptions]="{standalone: true}" min="0" step="any" />
+            </td>
+            <td class="text-center">
+              <button type="button" class="btn btn-sm btn-success" [disabled]="!NewRow.U_MA" (click)="AddRow()">
+                <i class="fa fa-plus"></i> Add
+              </button>
+            </td>
+          </tr>
+          <!-- Added rows -->
+          <tr *ngFor="let item of FilteredItemRows; let i = index">
+            <td>{{ item.U_MA }}</td>
+            <td>{{ item.PONumber }}</td>
+            <td><span class="transaction-badge">{{ item.ItemCode }}</span></td>
+            <td>{{ item.ItemName }}</td>
+            <td>{{ item.LotNo }}</td>
+            <td>{{ item.Quantity }}</td>
+            <td class="text-center">
+              <button type="button" class="btn-small btn-delete" (click)="RemoveRow(i)">
+                Delete
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
     <!-- FOR Without PO TABLE -->
-    <div class="table-responsive" *ngIf="['CASHIN', 'CHALLAN IN','OTHERS'].includes(materialInward.docType)">
-      <table >
-        <thead >
+    <div class="table-responsive" *ngIf="['PANTRYITEM','CHALLAN','OTHERS'].includes(materialInward.docType)">
+      <table>
+        <thead>
           <tr>
             <th class="col-no">#</th>
             <th class="col-code">Item Code</th>
@@ -467,6 +539,6 @@
       </table>
     </div>
   </div>
- 
+
 
 </div>

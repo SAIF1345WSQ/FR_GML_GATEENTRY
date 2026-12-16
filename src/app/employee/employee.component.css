@@ -433,3 +433,92 @@ tbody tr:hover {
     overflow-y: auto;
   }
 }
+/* sorting */
+th.sortable { cursor: pointer; user-select: none; white-space: nowrap; }
+.sort-icon {
+  display: inline-block;
+  margin-left: 6px;
+  width: 8px;
+  height: 14px;
+  position: relative;
+  vertical-align: middle;
+}
+.sort-icon::before,
+.sort-icon::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  border-left: 4px solid transparent;
+  border-right: 4px solid transparent;
+  opacity: .3;
+}
+.sort-icon::before { top: 0;    border-bottom: 5px solid currentColor; }  /* up */
+.sort-icon::after  { bottom: 0; border-top: 5px solid currentColor; }    /* down */
+.sort-icon.asc::before  { opacity: 1; }
+.sort-icon.desc::after  { opacity: 1; }
+
+/* page size */
+.page-size select {
+  margin: 0 6px;
+  padding: 4px 8px;
+  border: 1px solid #dee2e6;
+  border-radius: 4px;
+}
+
+/* footer + pagination */
+.table-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.pagination {
+  display: flex;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid #dee2e6;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.pagination li {
+  min-width: 38px;
+  padding: 8px 12px;
+  text-align: center;
+  cursor: pointer;
+  border-right: 1px solid #dee2e6;
+  color: #6c757d;
+  background: #fff;
+}
+.pagination li:last-child { border-right: none; }
+.pagination li:hover:not(.active):not(.disabled) { background: #f1f3f5; }
+.pagination li.active { background: #0d6efd; color: #fff; cursor: default; }
+.pagination li.disabled { opacity: .5; cursor: not-allowed; }
+.header-right {
+  display: flex;
+  flex-wrap: nowrap;          /* never wrap to a second line */
+  align-items: center;
+  gap: 16px;
+}
+
+.page-size label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  white-space: nowrap;        /* keeps "Show 10 entries" on one line */
+}
+
+.page-size select {
+  width: auto;
+  padding: 4px 8px;
+  border: 1px solid #dee2e6;
+  border-radius: 4px;
+}
+
+.search-box {
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+}

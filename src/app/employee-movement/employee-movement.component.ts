@@ -1,5 +1,5 @@
 
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit,HostListener, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule, FormControl } from '@angular/forms';
 import { MatAutocompleteModule } from '@angular/material/autocomplete';
@@ -8,6 +8,7 @@ import { MatInputModule } from '@angular/material/input';
 import { Observable } from 'rxjs';
 import { map, startWith } from 'rxjs/operators';
 import { EmployeeService } from '../services/Employee/employee.service';
+import * as XLSX from 'xlsx';
 
 interface EmployeeMovement {
   srNo: number;
@@ -25,6 +26,8 @@ interface EmployeeMovement {
   inTime: string;
   securitySupervisorName: string;
   purpose: string;
+  date: string;
+  empMovNo?: string;
 }
 
 @Component({
@@ -50,6 +53,10 @@ export class EmployeeMovementComponent {
   employees: any[] = [];
   empMovList: any[] = [];
   searchText = '';
+  showExcelModal = false;
+  excelFromDate = '';
+  excelToDate = '';
+  isDownloading = false;
   empTypeOptions = ['STAFF', 'CONTRACT'];
   purposeOptions = ['OFFICIAL', 'PERSONAL'];
 
@@ -59,6 +66,16 @@ export class EmployeeMovementComponent {
   ngOnInit(): void {
     this.GetEmployee();
   }
+  BackToAddMode() {
+    window.location.reload();
+  }
+  @HostListener('document:click', ['$event'])
+    onOutsideClick(event: MouseEvent): void {
+      const target = event.target as HTMLElement;
+      const open = target.closest('[data-dd]')?.getAttribute('data-dd');
+      if (open !== 'Emplist') this.showEmpDropdown = false;
+      
+    }
   GetEmployee() {
     this.EmployeeSer.GetEmployeeMov(this.movement.empType).subscribe(
       (data: any) => {
@@ -66,17 +83,22 @@ export class EmployeeMovementComponent {
         this.employees = data.empList;
         this.Department = data.departments;
         this.empMovList = data.empMovList;
+        this.movement.empMovNo = data.empMovNo;
+        this.filterEmpByType(this.movement.empType);
       },
       (error: any) => {
         console.error('Error fetching suppliers:', error);
       }
     );
   }
+  filterEmpByType(emp:string){
+  this.filteredEmployees = this.employees.filter((x:any)=>x.contractName  == emp);
+  }
   // SEARCH
   filterEmp(value: string): void {
     this.empSearch = value;
     const search = value.toLowerCase().trim();
-    this.filteredEmployees = this.employees.filter(e =>
+    this.filteredEmployees = this.filteredEmployees.filter(e =>
       e.employeeCode.toLowerCase().includes(search) ||
       e.employeeName.toLowerCase().includes(search)
     );
@@ -84,7 +106,7 @@ export class EmployeeMovementComponent {
   }
   // OPEN DROPDOWN
   openEmpDropdown(): void {
-    this.filteredEmployees = [...this.employees];
+    this.filteredEmployees = [...this.filteredEmployees];
     this.showEmpDropdown = true;
   }
   // SELECT EMPLOYEE
@@ -92,6 +114,7 @@ export class EmployeeMovementComponent {
     this.movement.empIdNo = e.employeeCode;
     this.movement.name = e.employeeName;
     this.movement.department = e.dept;
+    this.movement.contractName = e.contractName;
     this.empSearch = e.employeeCode;
     this.showEmpDropdown = false;
   }
@@ -111,7 +134,8 @@ export class EmployeeMovementComponent {
       outTime: '',
       inTime: '',
       securitySupervisorName: '',
-      purpose: 'OFFICIAL'
+      purpose: 'OFFICIAL',
+      date: new Date().toISOString().substring(0, 10),
     };
   }
 
@@ -166,7 +190,7 @@ export class EmployeeMovementComponent {
     this.EmployeeSer.SaveEmpMov(this.movement).subscribe(
       (data: any) => {
         alert('saved successfully.');
-        window.location.reload();
+        this.ngOnInit();
       },
       (error: any) => {
         console.error('Error saving Gate In:', error);
@@ -248,7 +272,29 @@ export class EmployeeMovementComponent {
   }
   isExpanded = true;
 
-toggleExpand() {
-  this.isExpanded = !this.isExpanded;
-}
+  toggleExpand() {
+    this.isExpanded = !this.isExpanded;
+  }
+  downloadExcel(): void {
+    if (!this.excelFromDate || !this.excelToDate) {
+      alert('Select From Date and To Date');
+      return;
+    }
+    if (this.excelFromDate > this.excelToDate) {
+      alert('From Date cannot be greater than To Date');
+      return;
+    }
+    const filtered = this.filteredMovements.filter((x: any) => {
+      const d = (x.date ?? '').toString().substring(0, 10);
+      return d >= this.excelFromDate && d <= this.excelToDate;
+    });
+    if (filtered.length === 0) {
+      alert('No data found in this date range');
+      return;
+    }
+    const worksheet = XLSX.utils.json_to_sheet(filtered);
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, 'Courier');
+    XLSX.writeFile(workbook, `Employee Movement${this.excelFromDate}_to_${this.excelToDate}.xlsx`);
+  }
 }

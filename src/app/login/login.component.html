@@ -58,6 +58,7 @@
               type="text"
               name="username"
               [(ngModel)]="username"
+              (ngModelChange)="errorMessage = ''"
               placeholder="Enter username"
               required>
           </div>
@@ -74,6 +75,7 @@
               type="password"
               name="password"
               [(ngModel)]="password"
+              (ngModelChange)="errorMessage = ''"
               placeholder="Enter password"
               required>
           </div>
@@ -86,7 +88,10 @@
             <polyline points="12 5 19 12 12 19" />
           </svg>
         </button>
-
+        <br/>
+ <div class="badge bg-danger-subtle text-danger border border-danger-subtle w-100 py-2 mb-3 fs-6" *ngIf="errorMessage">
+  {{ errorMessage }}
+</div>
       </form>
       <div class="login-footer">
         © 2026 Gate Management System. All rights reserved.

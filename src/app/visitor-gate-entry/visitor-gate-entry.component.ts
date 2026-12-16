@@ -5,9 +5,10 @@ import { jsPDF } from 'jspdf';
 import { EmployeeService } from '../services/Employee/employee.service';
 import { inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
+import * as XLSX from 'xlsx';
 
 interface VisitorEntry {
-  docEntry?:number
+  docEntry?: number
   visitorId: string;
   date: string;
   companyName: string;
@@ -36,18 +37,22 @@ interface VisitorEntry {
 export class VisitorGateEntryComponent {
 
   visitor: VisitorEntry = this.getEmptyVisitor();
- filepath ='';
+  filepath = '';
   private EmployeeService = inject(EmployeeService);
   visitorList: VisitorEntry[] = [];
   currentPass: VisitorEntry | null = null;
-  Edit =false;
+  Edit = false;
   isExpanded = true;
   photoPreview = '';
   searchText = '';
   Deparetmnet: any[] = [];
-  filteredVisitor :any[]=[];
+  filteredVisitor: any[] = [];
   VisitSearch = ''
   showEmpDropdown = false;
+  showExcelModal = false;
+  excelFromDate = '';
+  excelToDate = '';
+  isDownloading = false;
   idProofOptions = [
     'PAN Card',
     'Aadhar Card',
@@ -58,9 +63,8 @@ export class VisitorGateEntryComponent {
   ];
 
   purposeOptions = ['Official', 'Personal'];
-
   private readonly storageKey = 'visitorEntries';
-  private readonly logoPath = 'assets/global-medikit-logo.png';
+  private readonly logoPath = 'assets/vms_template_image.png';
 
   constructor() {
     this.loadVisitors();
@@ -85,39 +89,41 @@ export class VisitorGateEntryComponent {
       alert('Visitor Name and Mobile No are required');
       return;
     }
-if(this.Edit == true){
-this.EmployeeService.UpdateVisitEmployee(this.visitor).subscribe({
-      next: (res) => {
-        if (res.success) {
-          alert('Saved');
-          window.location.reload();
-        } else {
-          alert(res.message || 'Not Saved');
+    if (this.Edit == true) {
+      this.EmployeeService.UpdateVisitEmployee(this.visitor).subscribe({
+        next: (res) => {
+          if (res.message == "Saved") {
+            alert('Saved');
+            this.getEmptyVisitor();
+            this.ngOnInit();
+          } else {
+            alert(res.message || 'Not Saved');
+          }
+        },
+        error: (err) => {
+          console.error(err);
+          alert('Request failed: ' + err.status);
         }
-      },
-      error: (err) => {
-        console.error(err);
-        alert('Request failed: ' + err.status);
-      }
-    });
-}
-else{
-this.EmployeeService.saveVisitor(this.visitor).subscribe({
-      next: (res) => {
-        if (res.success) {
-          alert('Saved');
-          window.location.reload();
-        } else {
-          alert(res.message || 'Not Saved');
+      });
+    }
+    else {
+      this.EmployeeService.saveVisitor(this.visitor).subscribe({
+        next: (res) => {
+          if (res.message == "Saved") {
+            alert('Saved');
+            this.visitor = this.getEmptyVisitor();
+            this.ngOnInit();
+          } else {
+            alert(res.message || 'Not Saved');
+          }
+        },
+        error: (err) => {
+          console.error(err);
+          alert('Request failed: ' + err.status);
         }
-      },
-      error: (err) => {
-        console.error(err);
-        alert('Request failed: ' + err.status);
-      }
-    });
-}
-    
+      });
+    }
+
   }
   getEmptyVisitor(): VisitorEntry {
     return {
@@ -263,11 +269,12 @@ this.EmployeeService.saveVisitor(this.visitor).subscribe({
   }
 
   updateOutTime(v: VisitorEntry): void {
-     v.outTime = new Date().toTimeString().substring(0, 5);
+    v.outTime = new Date().toTimeString().substring(0, 5);
     this.saveToStorage();
-    this.EmployeeService.UpdateOut(v.visitorId,v.docEntry).subscribe({next: (res) => {
+    this.EmployeeService.UpdateOut(v.visitorId, v.docEntry).subscribe({
+      next: (res) => {
         if (res.success) {
-      
+
         } else {
           alert(res.message || 'Not Saved');
         }
@@ -283,10 +290,10 @@ this.EmployeeService.saveVisitor(this.visitor).subscribe({
     }
   }
 
-EditVisit(v:VisitorEntry){
-  this.Edit = true;
-    this.visitor = { ...v };  
-}
+  EditVisit(v: VisitorEntry) {
+    this.Edit = true;
+    this.visitor = { ...v };
+  }
 
   downloadExistingPass(v: VisitorEntry): void {
     this.currentPass = { ...v };
@@ -340,7 +347,6 @@ EditVisit(v:VisitorEntry){
       align: 'center'
     });
   }
-
   private drawDetailRow(
     doc: jsPDF,
     label: string,
@@ -354,30 +360,19 @@ EditVisit(v:VisitorEntry){
 
     doc.setDrawColor(170, 180, 190);
     doc.setLineWidth(0.2);
-
     doc.rect(x, y, totalWidth, rowHeight);
-    doc.line(
-      x + labelWidth,
-      y,
-      x + labelWidth,
-      y + rowHeight
-    );
+    doc.line(x + labelWidth, y, x + labelWidth, y + rowHeight);
 
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(5.7);
     doc.setTextColor(45, 55, 65);
-
     doc.text(label, x + 1.5, y + rowHeight / 2 + 1.8);
 
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(5.8);
     doc.setTextColor(30, 30, 30);
 
-    const textLines = doc.splitTextToSize(
-      value || '-',
-      totalWidth - labelWidth - 4
-    );
-
+    const textLines = doc.splitTextToSize(value || '-', totalWidth - labelWidth - 4);
     const lines = textLines.slice(0, 2);
     const lineHeight = 2.6;
     const textHeight = lines.length * lineHeight;
@@ -387,8 +382,7 @@ EditVisit(v:VisitorEntry){
   }
 
   async downloadPassPdf(v: VisitorEntry): Promise<void> {
-
-    // Compact visitor pass: 100 mm x 150 mm (approximately 4 x 6 inches)
+    // Visitor pass: 100 mm x 150 mm
     const doc = new jsPDF({
       orientation: 'portrait',
       unit: 'mm',
@@ -399,64 +393,48 @@ EditVisit(v:VisitorEntry){
     const left = 5;
     const right = 95;
 
-    // Outer pass border
+    // Outer border
     doc.setDrawColor(40, 60, 80);
     doc.setLineWidth(0.55);
     doc.roundedRect(3, 3, 94, 144, 1.5, 1.5);
 
-    // Company logo
-    try {
-      const logoImage = await this.loadImage(this.logoPath);
+    // ---------- Company logo (assets se) ----------
+    const logo = await this.getLogoData();
+    const logoBoxX = 5, logoBoxY = 5, logoBoxW = 19, logoBoxH = 14;
 
-      const canvas = document.createElement('canvas');
-      canvas.width = logoImage.naturalWidth;
-      canvas.height = logoImage.naturalHeight;
+    if (logo) {
+      try {
+        const ratio = Math.min(logoBoxW / logo.w, logoBoxH / logo.h);
+        const lw = logo.w * ratio;
+        const lh = logo.h * ratio;
+        const lx = logoBoxX + (logoBoxW - lw) / 2;
+        const ly = logoBoxY + (logoBoxH - lh) / 2;
 
-      const context = canvas.getContext('2d');
-
-      if (context) {
-        context.drawImage(logoImage, 0, 0);
-        const logoData = canvas.toDataURL('image/png');
-
-        doc.addImage(logoData, 'PNG', 5, 5, 19, 14);
+        doc.addImage(logo.data, logo.format, lx, ly, lw, lh);
+      } catch (e) {
+        console.error('Logo addImage failed', e);
+        this.drawLogoFallback(doc);
       }
-    } catch {
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(10);
-      doc.setTextColor(24, 59, 99);
-      doc.text('GML', 14.5, 13, { align: 'center' });
+    } else {
+      this.drawLogoFallback(doc);
     }
 
     // Company heading
     doc.setTextColor(24, 59, 99);
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(9.5);
-    doc.text('GLOBAL MEDIKIT LIMITED', 61, 9, {
-      align: 'center'
-    });
+    doc.text('GLOBAL MEDIKIT LIMITED', 61, 9, { align: 'center' });
 
     doc.setTextColor(55, 55, 55);
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(5.1);
-    doc.text(
-      'KHASRA NO.- 323 [MI], CENTRAL HOPE TOWN',
-      61,
-      14,
-      { align: 'center' }
-    );
-    doc.text(
-      'CAMP ROAD, DEHRADUN UK 248197',
-      61,
-      17.5,
-      { align: 'center' }
-    );
+    doc.text('KHASRA NO.- 323 [MI], CENTRAL HOPE TOWN', 61, 14, { align: 'center' });
+    doc.text('CAMP ROAD, DEHRADUN UK 248197', 61, 17.5, { align: 'center' });
 
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(6.2);
     doc.setTextColor(24, 59, 99);
-    doc.text('GML VISITOR MANAGEMENT SYSTEM', 61, 22, {
-      align: 'center'
-    });
+    doc.text('GML VISITOR MANAGEMENT SYSTEM', 61, 22, { align: 'center' });
 
     doc.setDrawColor(24, 59, 99);
     doc.setLineWidth(0.45);
@@ -469,19 +447,16 @@ EditVisit(v:VisitorEntry){
     doc.setTextColor(255, 255, 255);
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(8);
-    doc.text('VISITOR GATE PASS', pageWidth / 2, 31.8, {
-      align: 'center'
-    });
+    doc.text('VISITOR GATE PASS', pageWidth / 2, 31.8, { align: 'center' });
 
     // Visitor ID and date
     doc.setTextColor(30, 30, 30);
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(5.8);
-
     doc.text(`Visitor ID: ${v.visitorId}`, 6, 39);
     doc.text(`Date: ${v.date}`, 94, 39, { align: 'right' });
 
-    // Summary block and photo
+    // Summary block
     const summaryX = 5;
     const summaryY = 42;
     const summaryWidth = 64;
@@ -515,7 +490,7 @@ EditVisit(v:VisitorEntry){
       doc.text(valueLines[0], summaryX + 23.5, y + 4.4);
     });
 
-    // Visitor photo frame
+    // ---------- Visitor photo (v.photo se) ----------
     const photoX = 74;
     const photoY = 36;
     const photoW = 21;
@@ -524,35 +499,24 @@ EditVisit(v:VisitorEntry){
     doc.setDrawColor(100, 115, 130);
     doc.setLineWidth(0.4);
     doc.roundedRect(photoX, photoY, photoW, photoH, 1, 1);
-const photo = await this.getPhotoData(v.photo);
+
+    const photo = await this.getPhotoData(v.photo);
 
     if (photo) {
       try {
         doc.addImage(
-      photo.data,
-      photo.format,
-      photoX + 0.7,
-      photoY + 0.7,
-      photoW - 1.4,
-      photoH - 1.4
-    );
-      } catch {
-        this.drawPhotoPlaceholder(
-          doc,
+          photo.data,
+          photo.format,
           photoX + 0.7,
           photoY + 0.7,
           photoW - 1.4,
           photoH - 1.4
         );
+      } catch {
+        this.drawPhotoPlaceholder(doc, photoX + 0.7, photoY + 0.7, photoW - 1.4, photoH - 1.4);
       }
     } else {
-      this.drawPhotoPlaceholder(
-        doc,
-        photoX + 0.7,
-        photoY + 0.7,
-        photoW - 1.4,
-        photoH - 1.4
-      );
+      this.drawPhotoPlaceholder(doc, photoX + 0.7, photoY + 0.7, photoW - 1.4, photoH - 1.4);
     }
 
     // Detail rows
@@ -571,15 +535,7 @@ const photo = await this.getPhotoData(v.photo);
     ];
 
     detailRows.forEach(([label, value, height]) => {
-      this.drawDetailRow(
-        doc,
-        label,
-        value,
-        5,
-        y,
-        height
-      );
-
+      this.drawDetailRow(doc, label, value, 5, y, height);
       y += height;
     });
 
@@ -588,7 +544,6 @@ const photo = await this.getPhotoData(v.photo);
 
     doc.setDrawColor(80, 80, 80);
     doc.setLineWidth(0.25);
-
     doc.line(8, signatureY, 43, signatureY);
     doc.line(57, signatureY, 92, signatureY);
 
@@ -596,46 +551,64 @@ const photo = await this.getPhotoData(v.photo);
     doc.setFontSize(5.2);
     doc.setTextColor(40, 40, 40);
 
-    doc.text('Visitor Signature', 25.5, signatureY + 3.5, {
-      align: 'center'
-    });
-
-    doc.text('Security Guard', 74.5, signatureY + 3.5, {
-      align: 'center'
-    });
-
-    doc.text('Signature', 74.5, signatureY + 6.5, {
-      align: 'center'
-    });
-
+    doc.text('Visitor Signature', 25.5, signatureY + 3.5, { align: 'center' });
+    doc.text('Security Guard', 74.5, signatureY + 3.5, { align: 'center' });
+    doc.text('Signature', 74.5, signatureY + 6.5, { align: 'center' });
 
     doc.save(`${v.visitorId}.pdf`);
   }
-  private blobToDataUrl(blob: Blob): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result as string);
-    reader.onerror = reject;
-    reader.readAsDataURL(blob);
-  });
-}
+  private async getLogoData(): Promise<{ data: string; format: 'PNG' | 'JPEG'; w: number; h: number } | null> {
+    try {
+      const res = await fetch(this.logoPath, { cache: 'reload' });
+      if (!res.ok) return null;
 
-private async getPhotoData(path: string): Promise<{ data: string; format: 'PNG' | 'JPEG' } | null> {
-  if (!path) return null;
-  try {
-    const blob = await firstValueFrom(this.EmployeeService.Download(path));
-    const data = await this.blobToDataUrl(blob);
-    return { data, format: data.includes('image/png') ? 'PNG' : 'JPEG' };
-  } catch {
-    return null;
+      const blob = await res.blob();
+      if (!blob.type.startsWith('image/')) return null;
+
+      const data = await this.blobToDataUrl(blob);
+      const img = await this.loadImage(data);
+
+      return {
+        data,
+        format: this.getImageFormat(data),
+        w: img.naturalWidth,
+        h: img.naturalHeight
+      };
+    } catch (e) {
+      console.error('Logo load failed', e);
+      return null;
+    }
   }
-}
-toggleExpand() {
-  this.isExpanded = !this.isExpanded;
-}
-//Alreday  Enter User
- //SEARCH
- filterEmp(value: string): void {
+  private blobToDataUrl(blob: Blob): Promise<string> {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result as string);
+      reader.onerror = reject;
+      reader.readAsDataURL(blob);
+    });
+  }
+  private drawLogoFallback(doc: jsPDF): void {
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(10);
+    doc.setTextColor(24, 59, 99);
+    doc.text('GML', 14.5, 13, { align: 'center' });
+  }
+  private async getPhotoData(path: string): Promise<{ data: string; format: 'PNG' | 'JPEG' } | null> {
+    if (!path) return null;
+    try {
+      const blob = await firstValueFrom(this.EmployeeService.Download(path));
+      const data = await this.blobToDataUrl(blob);
+      return { data, format: data.includes('image/png') ? 'PNG' : 'JPEG' };
+    } catch {
+      return null;
+    }
+  }
+  toggleExpand() {
+    this.isExpanded = !this.isExpanded;
+  }
+  //Alreday  Enter User
+  //SEARCH
+  filterEmp(value: string): void {
     this.VisitSearch = value;
     const search = value.toLowerCase().trim();
     this.filteredVisitor = this.visitorList.filter(e =>
@@ -651,26 +624,26 @@ toggleExpand() {
   }
   // SELECT EMPLOYEE
   selectVisitot(e: any): void {
-    var filterlist =  this.visitorList.find((x:any)=>x.visitorId == e.visitorId);
-       if(filterlist){
-        var a = this.visitor.visitorId;
-        this.visitor = { ...filterlist };
-        this.visitor.visitorId = a;
-        this.visitor.inTime = new Date().toTimeString().substring(0, 5);
-       }
+    var filterlist = this.visitorList.find((x: any) => x.visitorId == e.visitorId);
+    if (filterlist) {
+      var a = this.visitor.visitorId;
+      this.visitor = { ...filterlist };
+      this.visitor.visitorId = a;
+      this.visitor.inTime = new Date().toTimeString().substring(0, 5);
+    }
     this.showEmpDropdown = false;
   }
   @HostListener('document:mousedown', ['$event'])
-onOutsideClick(event: MouseEvent): void {
-  const target = event.target as HTMLElement;
-  const open = target.closest('[data-dd]')?.getAttribute('data-dd');
-  if (open !== 'visitor') {
-    this.showEmpDropdown = false;
+  onOutsideClick(event: MouseEvent): void {
+    const target = event.target as HTMLElement;
+    const open = target.closest('[data-dd]')?.getAttribute('data-dd');
+    if (open !== 'visitor') {
+      this.showEmpDropdown = false;
+    }
   }
-}
 
-//WEB CAME
-@ViewChild('videoElement') videoElement!: ElementRef<HTMLVideoElement>;
+  //WEB CAME
+  @ViewChild('videoElement') videoElement!: ElementRef<HTMLVideoElement>;
   @ViewChild('canvasElement') canvasElement!: ElementRef<HTMLCanvasElement>;
 
   private stream: MediaStream | null = null;
@@ -703,23 +676,23 @@ onOutsideClick(event: MouseEvent): void {
       }
     }
   }
-photoFormat ='';
+  photoFormat = '';
   capturePhoto(format: 'jpeg' | 'png' = 'jpeg'): void {
-  const video = this.videoElement.nativeElement;
-  const canvas = this.canvasElement.nativeElement;
+    const video = this.videoElement.nativeElement;
+    const canvas = this.canvasElement.nativeElement;
 
-  canvas.width = video.videoWidth;
-  canvas.height = video.videoHeight;
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
 
-  const ctx = canvas.getContext('2d');
-  ctx?.drawImage(video, 0, 0, canvas.width, canvas.height);
+    const ctx = canvas.getContext('2d');
+    ctx?.drawImage(video, 0, 0, canvas.width, canvas.height);
 
-  // Pehla parameter = image type, doosra = quality (sirf jpeg ke liye)
-  this.photo = canvas.toDataURL(`image/${format}`, 0.9);
-  this.visitor.photo = this.photo;
+    // Pehla parameter = image type, doosra = quality (sirf jpeg ke liye)
+    this.photo = canvas.toDataURL(`image/${format}`, 0.9);
+    this.visitor.photo = this.photo;
 
-  this.stopCamera();
-}
+    this.stopCamera();
+  }
   retake(): void {
     this.photo = null;
     this.startCamera();
@@ -732,4 +705,31 @@ photoFormat ='';
   ngOnDestroy(): void {
     this.stopCamera();
   }
+ downloadExcel(): void {
+  if (!this.excelFromDate || !this.excelToDate) {
+    alert('Select From Date and To Date');
+    return;
+  }
+  if (this.excelFromDate > this.excelToDate) {
+    alert('From Date cannot be greater than To Date');
+    return;
+  }
+
+  const filtered = this.filteredVisitors.filter((x: any) => {
+    const d = (x.date  ?? '').toString().substring(0, 10);
+    return d >= this.excelFromDate && d <= this.excelToDate;
+  });
+
+  if (filtered.length === 0) {
+    alert('No data found in this date range');
+    return;
+  }
+
+  const worksheet = XLSX.utils.json_to_sheet(filtered);
+  const workbook = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(workbook, worksheet, 'Courier');
+  XLSX.writeFile(workbook, `Visitor Entry${this.excelFromDate}_to_${this.excelToDate}.xlsx`);
+
+ 
+}
 }

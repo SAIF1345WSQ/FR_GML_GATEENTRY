@@ -2,6 +2,7 @@
   display: flex;
   min-height: 100vh;
   background: #f4f6f9;
+  zoom:70%;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
 
@@ -282,4 +283,11 @@
   .user-name {
     display: none;
   }
+}
+.company-logo {
+  height: 63px;
+  mix-blend-mode: multiply;  /* light/white image background blends into the header */
+}
+.header-centre {
+  background: #f5f5f5;   /* use the exact colour of your logo's background */
 }

@@ -34,6 +34,16 @@ export class EmployeeComponent {
   private allEmployees: any[] = []; 
   employee: Employee = this.getEmptyEmployee();
 
+// ---- pagination + sorting state ----
+currentPage = 1;
+pageSize = 10;
+pageSizeOptions = [5, 10, 25, 50];
+sortColumn = '';
+sortDirection: 'asc' | 'desc' = 'asc';
+pagedEmployees: any[] = [];
+
+
+
   private EmployeeService = inject(EmployeeService);
   ngOnInit() {
     //this.loadSuppliers();
@@ -52,6 +62,7 @@ export class EmployeeComponent {
           const finddep = this.Department.find(d => d.code === x.department);
           x.department = finddep ? finddep.name : '';
         });
+        this.applySort(); 
       },
       error: (error: any) => {
         console.error('Error fetching employees:', error);
@@ -74,7 +85,8 @@ export class EmployeeComponent {
   }
 applyFilter() {
   const text = this.searchText.trim().toLowerCase();
-
+   this.currentPage = 1;
+  this.applySort();
   if (!text) {
     this.filteredEmployees = this.allEmployees;
     return;
@@ -178,5 +190,71 @@ getInitials(name: string): string {
   if (parts.length === 0) return '?';
   if (parts.length === 1) return parts[0].charAt(0).toUpperCase();
   return (parts[0].charAt(0) + parts[parts.length - 1].charAt(0)).toUpperCase();
+}
+// ---- pagination + sorting state ----
+get totalPages(): number {
+  return Math.ceil(this.filteredEmployees.length / this.pageSize);
+}
+get startIndex(): number {
+  return (this.currentPage - 1) * this.pageSize;
+}
+get endIndex(): number {
+  return Math.min(this.startIndex + this.pageSize, this.filteredEmployees.length);
+}
+get visiblePages(): number[] {
+  const total = this.totalPages;
+  const windowSize = 5;
+  let start = Math.max(1, this.currentPage - Math.floor(windowSize / 2));
+  let end = Math.min(total, start + windowSize - 1);
+  start = Math.max(1, end - windowSize + 1);
+  const pages: number[] = [];
+  for (let p = start; p <= end; p++) pages.push(p);
+  return pages;
+}
+
+sortBy(column: string): void {
+  if (this.sortColumn === column) {
+    this.sortDirection = this.sortDirection === 'asc' ? 'desc' : 'asc';
+  } else {
+    this.sortColumn = column;
+    this.sortDirection = 'asc';
+  }
+  this.currentPage = 1;
+  this.applySort();
+}
+
+getSortClass(column: string): string {
+  return this.sortColumn === column ? this.sortDirection : '';
+}
+
+applySort(): void {
+  if (this.sortColumn) {
+    const dir = this.sortDirection === 'asc' ? 1 : -1;
+    this.filteredEmployees = [...this.filteredEmployees].sort((a: any, b: any) => {
+      const x = (a[this.sortColumn] ?? '').toString().toLowerCase();
+      const y = (b[this.sortColumn] ?? '').toString().toLowerCase();
+      return x.localeCompare(y, undefined, { numeric: true }) * dir;
+    });
+  }
+  this.updatePagedData();
+}
+
+updatePagedData(): void {
+  this.pagedEmployees = this.filteredEmployees.slice(
+    this.startIndex,
+    this.startIndex + this.pageSize
+  );
+}
+
+goToPage(page: number): void {
+  if (page < 1 || page > this.totalPages || page === this.currentPage) return;
+  this.currentPage = page;
+  this.updatePagedData();
+}
+
+onPageSizeChange(): void {
+  this.pageSize = +this.pageSize;
+  this.currentPage = 1;
+  this.updatePagedData();
 }
 }
